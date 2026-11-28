@@ -1,6 +1,7 @@
 package com.crm.foundation.config;
 
 import com.crm.foundation.Config.PublicRateLimitFilter;
+import com.crm.foundation.Plugin.PublicRequests;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
@@ -68,6 +69,29 @@ class PublicRateLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request, response, new MockFilterChain());
         return response;
+    }
+
+    @Test
+    void public_request_carries_its_client_key_attribute() throws Exception {
+        PublicRateLimitFilter filter = filter(5, "proxy-secret");
+
+        MockHttpServletRequest direct = request(PUBLIC_PATH, "203.0.113.7", null, null);
+        call(filter, direct);
+        assertThat(direct.getAttribute(PublicRequests.CLIENT_KEY_ATTRIBUTE)).isEqualTo("203.0.113.7");
+
+        MockHttpServletRequest proxied = request(PUBLIC_PATH, "10.0.0.5", "2001:db8:1:2:3:4:5:6", "proxy-secret");
+        call(filter, proxied);
+        assertThat(proxied.getAttribute(PublicRequests.CLIENT_KEY_ATTRIBUTE)).isEqualTo("v6:20010db800010002");
+    }
+
+    @Test
+    void non_public_path_gets_no_client_key_attribute() throws Exception {
+        PublicRateLimitFilter filter = filter(5, "");
+        MockHttpServletRequest request = request("/api/v1/plugins/hotel/reservations", "203.0.113.7", null, null);
+
+        call(filter, request);
+
+        assertThat(request.getAttribute(PublicRequests.CLIENT_KEY_ATTRIBUTE)).isNull();
     }
 
     @Test

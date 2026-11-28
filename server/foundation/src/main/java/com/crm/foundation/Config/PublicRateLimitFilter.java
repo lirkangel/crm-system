@@ -1,6 +1,7 @@
 package com.crm.foundation.Config;
 
 import com.crm.foundation.Controller.Problems;
+import com.crm.foundation.Plugin.PublicRequests;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.FilterChain;
@@ -33,6 +34,8 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li>each client may make {@code crm.public.rate-limit-per-minute} requests per minute (fixed
  *       one-minute window per client); the next one is answered {@code 429} problem {@code RATE_LIMITED}
  *       with {@code Retry-After}.</li>
+ *   <li>the client it limited on is set as request attribute {@link PublicRequests#CLIENT_KEY_ATTRIBUTE}
+ *       for the plugin's handler.</li>
  * </ul>
  * Paths are matched decoded ({@link PublicPaths}), like security and MVC do. Anything under
  * {@code /api/v1/plugins/} whose raw URI percent-encodes the route or {@code public} segment is answered
@@ -114,7 +117,9 @@ public class PublicRateLimitFilter extends OncePerRequestFilter {
             return;
         }
         if (isPublic) {
-            long retryAfterSeconds = tryAcquire(clientKey(request));
+            String clientKey = clientKey(request);
+            request.setAttribute(PublicRequests.CLIENT_KEY_ATTRIBUTE, clientKey);
+            long retryAfterSeconds = tryAcquire(clientKey);
             if (retryAfterSeconds > 0) {
                 response.setHeader("Retry-After", Long.toString(retryAfterSeconds));
                 writeProblem(response, Problems.of(HttpStatus.TOO_MANY_REQUESTS, Problems.TYPE_RATE_LIMITED,
