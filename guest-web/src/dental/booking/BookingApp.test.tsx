@@ -192,4 +192,28 @@ describe("booking page", () => {
     expect(await screen.findByRole("button", { name: t("booking.submit") })).toBeDisabled();
     await waitFor(() => expect(posts()).toHaveLength(0));
   });
+
+  it("booked screen shows clinic time even when the echo is a UTC instant", async () => {
+    serve({ slots: () => ok(slots), post: () => ok({ reference: "DL-9", startsAt: "2026-12-01T01:30:00Z" }, 201) });
+    render(<App />);
+    await pickTime("08:30");
+    await fillDetails();
+    await submit();
+    await screen.findByText("DL-9");
+    expect(screen.getByText(t("booking.details.chosen", { time: "08:30", date: "01/12/2026" }))).toBeInTheDocument();
+  });
+
+  it("refresh failure after slot taken still tells the patient why", async () => {
+    let n = 0;
+    serve({
+      slots: () => (n++ === 0 ? ok(slots) : problem(500, "ERROR")),
+      post: () => problem(409, "DENTAL_SLOT_TAKEN"),
+    });
+    render(<App />);
+    await pickTime("08:30");
+    await fillDetails();
+    await submit();
+    expect(await screen.findByText(t("booking.err.slotTaken"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("common.retry") })).toBeInTheDocument();
+  });
 });

@@ -49,11 +49,23 @@ export function validateDetails(d: DetailsDraft): Partial<Record<keyof DetailsDr
 /** The clinic's local time: the server compares against `Asia/Ho_Chi_Minh`, which has no daylight saving. */
 export const toStartsAt = (date: string, time: string): string => `${date}T${time}:00+07:00`;
 
-/** "08:30, 01/12/2026" from an ISO string, read as written (no timezone conversion). */
+const CLINIC_TZ = "Asia/Ho_Chi_Minh";
+const clinicClock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: CLINIC_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Clinic-local time and date from any ISO instant (`+07:00` or `Z`), so an echo in UTC still reads right. */
 export function formatStartsAt(startsAt: string): { time: string; date: string } {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(startsAt);
-  if (!m) return { time: startsAt, date: "" };
-  return { time: `${m[4]}:${m[5]}`, date: `${m[3]}/${m[2]}/${m[1]}` };
+  const at = new Date(startsAt);
+  if (Number.isNaN(at.getTime())) return { time: startsAt, date: "" };
+  const p = Object.fromEntries(clinicClock.formatToParts(at).map((x) => [x.type, x.value]));
+  return { time: `${p.hour}:${p.minute}`, date: `${p.day}/${p.month}/${p.year}` };
 }
 
 /** 0 = Sunday, from a yyyy-mm-dd date. */

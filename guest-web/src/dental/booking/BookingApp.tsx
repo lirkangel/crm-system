@@ -19,6 +19,7 @@ export function BookingApp() {
   const [draft, setDraft] = useState<DetailsDraft>(emptyDraft);
   const [pickMessage, setPickMessage] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [failNote, setFailNote] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<BookingReceipt | null>(null);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function BookingApp() {
         return null;
       }
       setSlots(s);
+      setFailNote(null);
       return s;
     } catch {
       setStep("failed");
@@ -82,6 +84,7 @@ export function BookingApp() {
       else if (kind === "slotTaken") {
         setTime(null);
         setPickMessage("booking.err.slotTaken");
+        setFailNote("booking.err.slotTaken");
         const fresh = await load();
         if (fresh) {
           if (!fresh.days.some((d) => d.date === date)) setDate(fresh.days[0]?.date ?? null);
@@ -91,6 +94,8 @@ export function BookingApp() {
         // The text changed: the earlier tick no longer counts, so the patient reads and agrees again.
         setDraft((d) => ({ ...d, consent: false }));
         setSendError("booking.err.noticeChanged");
+        setPickMessage("booking.err.noticeChanged");
+        setFailNote("booking.err.noticeChanged");
         await load();
       } else setSendError(kind === "invalid" ? "booking.err.invalid" : "common.error");
     }
@@ -111,6 +116,7 @@ export function BookingApp() {
     case "failed":
       body = (
         <div className="space-y-3">
+          {failNote && <p role="alert">{t(failNote)}</p>}
           <p role="alert">{t("common.error")}</p>
           <button type="button" className="min-h-11 rounded-lg border bg-white px-4" onClick={() => void start()}>
             {t("common.retry")}
