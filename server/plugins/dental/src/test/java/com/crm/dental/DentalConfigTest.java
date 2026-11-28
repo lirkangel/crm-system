@@ -36,4 +36,40 @@ class DentalConfigTest {
 
         assertThat(cipher.enabled()).isTrue();
     }
+
+    private com.crm.dental.booking.BookingSettings settings(int chairs) {
+        return config.bookingSettings(false, "MON-FRI 08:00-12:00,13:30-19:00;SAT 08:00-12:00", "", 30, chairs, 14, 120,
+            2, 5, 100);
+    }
+
+    @Test
+    void booking_settings_defaults() {
+        var s = settings(1);
+
+        assertThat(s.enabled()).isFalse();
+        assertThat(s.chairs()).isEqualTo(1);
+        assertThat(s.slotMinutes()).isEqualTo(30);
+        assertThat(s.horizonDays()).isEqualTo(14);
+        assertThat(s.leadMinutes()).isEqualTo(120);
+        assertThat(s.maxPendingPerPhone()).isEqualTo(2);
+        assertThat(s.maxPerClientPerDay()).isEqualTo(5);
+        assertThat(s.maxPendingTotal()).isEqualTo(100);
+        assertThat(s.closedDates()).isEmpty();
+    }
+
+    @Test
+    void bad_chairs_fails_naming_setting() {
+        assertThatThrownBy(() -> settings(0))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("dental.booking.chairs");
+    }
+
+    @Test
+    void closed_dates_are_parsed_and_bad_ones_fail() {
+        var s = config.bookingSettings(false, "MON-SUN 00:00-23:30", "2026-12-25, 2027-01-01", 30, 1, 14, 0, 2, 5, 100);
+        assertThat(s.closedDates()).containsExactlyInAnyOrder(java.time.LocalDate.of(2026, 12, 25),
+            java.time.LocalDate.of(2027, 1, 1));
+        assertThatThrownBy(() -> config.bookingSettings(false, "MON 08:00-09:00", "nope", 30, 1, 14, 0, 2, 5, 100))
+            .hasMessageContaining("dental.booking.closed-dates");
+    }
 }

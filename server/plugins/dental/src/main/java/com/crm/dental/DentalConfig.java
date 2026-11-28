@@ -1,14 +1,21 @@
 package com.crm.dental;
 
 import com.crm.cccd.ScanPipeline;
+import com.crm.dental.booking.BookingSettings;
+import com.crm.dental.booking.OpeningHours;
 import com.crm.dental.crypto.FieldCipher;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Beans of the dental plugin's child context. */
 @Configuration(proxyBeanMethods = false)
@@ -63,5 +70,33 @@ public class DentalConfig {
             throw new IllegalStateException("DENTAL_FIELD_KEY must be base64 of exactly 32 bytes");
         }
         return new FieldCipher(raw);
+    }
+
+    /** Clinic calendar settings (spec 6.1). An invalid value fails the plugin's start and names the setting. */
+    @Bean
+    BookingSettings bookingSettings(
+            @Value("${dental.booking.enabled:${DENTAL_BOOKING_ENABLED:false}}") boolean enabled,
+            @Value("${dental.booking.hours:${DENTAL_BOOKING_HOURS:MON-FRI 08:00-12:00,13:30-19:00;SAT 08:00-12:00}}") String hours,
+            @Value("${dental.booking.closed-dates:${DENTAL_BOOKING_CLOSED_DATES:}}") String closedDates,
+            @Value("${dental.booking.slot-minutes:30}") int slotMinutes,
+            @Value("${dental.booking.chairs:1}") int chairs,
+            @Value("${dental.booking.horizon-days:14}") int horizonDays,
+            @Value("${dental.booking.lead-minutes:120}") int leadMinutes,
+            @Value("${dental.booking.max-pending-per-phone:2}") int maxPendingPerPhone,
+            @Value("${dental.booking.max-per-client-per-day:5}") int maxPerClientPerDay,
+            @Value("${dental.booking.max-pending-total:100}") int maxPendingTotal) {
+        return new BookingSettings(enabled, OpeningHours.parse(hours), parseDates(closedDates), slotMinutes, chairs,
+            horizonDays, leadMinutes, maxPendingPerPhone, maxPerClientPerDay, maxPendingTotal);
+    }
+
+    private static Set<LocalDate> parseDates(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return Set.of();
+        }
+        try {
+            return Arrays.stream(csv.split(",")).map(String::trim).map(LocalDate::parse).collect(Collectors.toSet());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("dental.booking.closed-dates must be comma-separated ISO dates");
+        }
     }
 }
