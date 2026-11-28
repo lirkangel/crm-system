@@ -12,10 +12,6 @@ import java.util.UUID;
 
 public interface BookingRequestRepository extends JpaRepository<BookingRequest, UUID> {
 
-    /** Pending requests of one phone that have not started yet. */
-    @Query("select count(r) from DentalBookingRequest r where r.phone = :phone and r.status = 'PENDING' and r.startsAt > :now")
-    long countPendingFutureByPhone(@Param("phone") String phone, @Param("now") Instant now);
-
     long countByClientKeyHashAndCreatedAtGreaterThanEqual(byte[] hash, Instant since);
 
     @Query("select count(r) from DentalBookingRequest r where r.status = 'PENDING' and r.startsAt > :now")

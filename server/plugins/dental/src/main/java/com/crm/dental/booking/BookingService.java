@@ -85,9 +85,9 @@ public class BookingService {
     }
 
     /**
-     * Stores a pending request holding its slot. A filled honeypot, or a phone already at its pending cap, gets an
-     * answer like a success with a reference that is never stored, so the answer never reveals another person's
-     * bookings.
+     * Stores a pending request holding its slot. A filled honeypot gets an answer like a success, with a reference
+     * that is never stored. There is deliberately no per-phone cap: any answer it gave would tell a stranger typing a
+     * phone whether that person has bookings.
      *
      * @param clientKey the client the public rate limit counted this request as; only its keyed digest is stored
      * @throws PluginProblem {@code DENTAL_INVALID_FORM} (400) naming the field; {@code DENTAL_NOTICE_CHANGED}
@@ -113,15 +113,12 @@ public class BookingService {
                 >= settings.maxPerClientPerDay()) {
             throw DentalErrors.bookingLimit("Too many booking requests; please call the clinic");
         }
-        if (requests.countPendingFutureByPhone(valid.phone(), now) >= settings.maxPendingPerPhone()) {
-            // Any answer that differs would tell a stranger typing this phone that it already has bookings
-            return pretendCreated(body);
-        }
         if (requests.countPendingFuture(now) >= settings.maxPendingTotal()) {
             throw DentalErrors.bookingFull("Online booking is full; please call the clinic");
         }
         Instant start = valid.startsAt();
-        if (!calendar.isSlotStart(start, now) || !calendar.isFree(start, holds.taken(start, start.plus(slot()), null))) {
+        if (!calendar.isSlotStart(start, now)
+                || !calendar.isFree(start, holds.taken(start, start.plus(slot()), null))) {
             throw DentalErrors.slotTaken("This time is not available; please choose another");
         }
 
@@ -147,10 +144,7 @@ public class BookingService {
         return new BookingCreated(saved.getReference(), clinicTime(saved.getStartsAt()));
     }
 
-    /**
-     * The answer of a request that is silently dropped (honeypot filled, or the phone's pending cap reached):
-     * shaped exactly like a success, with a fresh reference that is never stored.
-     */
+    /** The answer to a filled honeypot: shaped exactly like a success, with a fresh reference that is never stored. */
     private static BookingCreated pretendCreated(BookingRequestBody body) {
         return new BookingCreated(References.next(reference -> false),
             body.startsAt() == null ? null : clinicTime(body.startsAt().toInstant()));
@@ -177,7 +171,8 @@ public class BookingService {
         LocalDate today = now.atZone(DentalConfig.CLINIC_ZONE).toLocalDate();
         LocalDate dob = body.dateOfBirth();
         if (dob == null || !dob.isBefore(today) || dob.isBefore(today.minusYears(MAX_AGE_YEARS))) {
-            throw DentalErrors.invalidForm("dateOfBirth must be in the past and at most " + MAX_AGE_YEARS + " years ago");
+            throw DentalErrors.invalidForm(
+                "dateOfBirth must be in the past and at most " + MAX_AGE_YEARS + " years ago");
         }
         if (body.reasonCode() == null) {
             throw DentalErrors.invalidForm("reasonCode is required");

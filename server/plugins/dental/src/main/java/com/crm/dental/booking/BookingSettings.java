@@ -12,7 +12,6 @@ public record BookingSettings(
     int chairs,
     int horizonDays,
     int leadMinutes,
-    int maxPendingPerPhone,
     int maxPerClientPerDay,
     int maxPendingTotal) {
 
@@ -25,7 +24,6 @@ public record BookingSettings(
         range("chairs", chairs, 1, 20);
         range("horizon-days", horizonDays, 1, 90);
         range("lead-minutes", leadMinutes, 0, 10080);
-        range("max-pending-per-phone", maxPendingPerPhone, 1, Integer.MAX_VALUE);
         range("max-per-client-per-day", maxPerClientPerDay, 1, Integer.MAX_VALUE);
         range("max-pending-total", maxPendingTotal, 1, Integer.MAX_VALUE);
     }

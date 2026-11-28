@@ -136,10 +136,7 @@ public final class DentalErrors {
         return new PluginProblem(409, SLOT_TAKEN, detail);
     }
 
-    /**
-     * 429: the per-phone or the per-client booking cap is reached. One code for both, so the answer never tells
-     * whether a phone already has a booking.
-     */
+    /** 429: the per-client booking cap (requests per client per clinic day) is reached. */
     public static PluginProblem bookingLimit(String detail) {
         return new PluginProblem(429, BOOKING_LIMIT, detail);
     }

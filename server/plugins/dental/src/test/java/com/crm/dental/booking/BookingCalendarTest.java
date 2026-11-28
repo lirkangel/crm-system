@@ -23,7 +23,7 @@ class BookingCalendarTest {
     }
 
     private static BookingSettings settings(String hours, Set<LocalDate> closed, int chairs, int horizon, int lead) {
-        return new BookingSettings(true, OpeningHours.parse(hours), closed, 30, chairs, horizon, lead, 2, 5, 100);
+        return new BookingSettings(true, OpeningHours.parse(hours), closed, 30, chairs, horizon, lead, 5, 100);
     }
 
     @Test

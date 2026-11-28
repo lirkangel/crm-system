@@ -228,25 +228,23 @@ class PublicBookingIT extends BookingITSupport {
     }
 
     @Test
-    void per_phone_cap_answers_like_success_and_stores_nothing() {
+    void same_phone_may_hold_several_requests() {
+        // No per-phone cap: any answer it gave would tell a stranger whether that phone has bookings
         LocalDate day = clinicDay(8);
         String phone = phone();
-        assertThat(create(request(phone, at(day, 14, 0))).getStatusCode().value()).isEqualTo(201);
-        // The same number written differently is the same phone
         String spaced = "+84 " + phone.substring(1, 4) + " " + phone.substring(4);
-        assertThat(create(request(spaced, at(day, 14, 30))).getStatusCode().value()).isEqualTo(201);
+        List<String> references = new ArrayList<>();
+        for (Map<String, Object> body : List.of(request(phone, at(day, 14, 0)), request(spaced, at(day, 14, 30)),
+                request(phone, at(day, 15, 0)))) {
+            ResponseEntity<String> created = create(body);
+            assertThat(created.getStatusCode().value()).as(created.getBody()).isEqualTo(201);
+            references.add(data(created).path("reference").asText());
+        }
 
-        // A third request for the phone must not reveal that it already has bookings: it looks like a success
-        ResponseEntity<String> third = create(request(phone, at(day, 15, 0)));
-
-        assertThat(third.getStatusCode().value()).as(third.getBody()).isEqualTo(201);
-        assertThat(data(third).path("reference").asText()).matches("^[2-9A-HJKMNP-Z]{6}$");
-        assertThat(OffsetDateTime.parse(data(third).path("startsAt").asText())).isEqualTo(at(day, 15, 0));
-        assertThat(data(third).path("startsAt").asText()).endsWith("+07:00");
-        assertThat(requestRows()).isEqualTo(2);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM dental.booking_request WHERE reference = ?",
-            Integer.class, data(third).path("reference").asText())).isZero();
-        assertThat(slotsOn(day)).contains("15:00");
+        assertThat(requestRows()).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(DISTINCT phone) FROM dental.booking_request WHERE reference IN (?, ?, ?)",
+            Integer.class, references.toArray())).as("one normalised phone").isEqualTo(1);
+        assertThat(slotsOn(day)).doesNotContain("14:00", "14:30", "15:00").contains("15:30");
     }
 
     @Test
@@ -304,10 +302,10 @@ class PublicBookingIT extends BookingITSupport {
         assertThat(trapped.getStatusCode().value()).as(trapped.getBody()).isEqualTo(201);
         assertThat(data(trapped).path("reference").asText()).matches("^[2-9A-HJKMNP-Z]{6}$");
         assertThat(requestRows()).isEqualTo(before);
+        assertThat(data(trapped).path("startsAt").asText()).endsWith("+07:00");
         assertThat(slotsOn(day)).contains("14:00");
-        // Not stored, so it does not count toward this phone's two pending requests
+        // Not stored, so the slot is still free for a real request
         assertThat(create(request(phone, at(day, 14, 0))).getStatusCode().value()).isEqualTo(201);
-        assertThat(create(request(phone, at(day, 14, 30))).getStatusCode().value()).isEqualTo(201);
     }
 
     @Test

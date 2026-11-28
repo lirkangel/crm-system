@@ -10,8 +10,9 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 
 /**
- * AES-256-GCM encryption of single text fields at rest, and keyed digests of public client keys. Output is {@code IV (12 bytes) || ciphertext+tag}, a
- * fresh random IV per call. Never logs plaintext or key material; failures carry fixed messages only.
+ * AES-256-GCM encryption of single text fields at rest, and keyed digests of public client keys. Output is
+ * {@code IV (12 bytes) || ciphertext+tag}, a fresh random IV per call. Never logs plaintext or key material;
+ * failures carry fixed messages only.
  */
 public final class FieldCipher {
 

@@ -82,11 +82,10 @@ public class DentalConfig {
             @Value("${dental.booking.chairs:1}") int chairs,
             @Value("${dental.booking.horizon-days:14}") int horizonDays,
             @Value("${dental.booking.lead-minutes:120}") int leadMinutes,
-            @Value("${dental.booking.max-pending-per-phone:2}") int maxPendingPerPhone,
             @Value("${dental.booking.max-per-client-per-day:5}") int maxPerClientPerDay,
             @Value("${dental.booking.max-pending-total:100}") int maxPendingTotal) {
         return new BookingSettings(enabled, OpeningHours.parse(hours), parseDates(closedDates), slotMinutes, chairs,
-            horizonDays, leadMinutes, maxPendingPerPhone, maxPerClientPerDay, maxPendingTotal);
+            horizonDays, leadMinutes, maxPerClientPerDay, maxPendingTotal);
     }
 
     private static Set<LocalDate> parseDates(String csv) {
