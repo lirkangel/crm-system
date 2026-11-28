@@ -177,6 +177,7 @@
     "unavailable": "Online booking isn't available right now. Please call the clinic to book.",
     "callTitle": "Please call the clinic",
     "noSlots": "There are no free times to book online right now. Please call the clinic.",
+    "callPhone": "Phone: {{phone}}",
     "callClinic": "We can't take more online booking requests right now. Please call the clinic for help.",
     "pick": {
       "title": "Choose a day and time",
@@ -204,7 +205,7 @@
     "submit": "Send booking request",
     "consent": {
       "title": "Notice on the information we collect",
-      "text": "The clinic collects your name, phone number, date of birth, reason for the visit and note (if you write one) only to arrange your appointment. A request the clinic has not confirmed is deleted after 30 days. The clinic will call or message you to confirm.",
+      "text": "The clinic collects your name, phone number, date of birth, reason for the visit and note (if you write one) only to arrange your appointment. A request the clinic does not confirm is deleted about 30 days after the time you asked for; a confirmed request becomes your patient and appointment record at the clinic. The clinic will call or message you to confirm.",
       "label": "I have read this and agree that the clinic may use the details above to arrange my appointment."
     },
     "err": {

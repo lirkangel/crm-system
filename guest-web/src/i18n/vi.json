@@ -177,6 +177,7 @@
     "unavailable": "Hiện chưa nhận đặt lịch trực tuyến. Vui lòng gọi điện cho phòng khám để đặt lịch.",
     "callTitle": "Vui lòng gọi phòng khám",
     "noSlots": "Hiện không còn giờ trống để đặt trực tuyến. Vui lòng gọi điện cho phòng khám.",
+    "callPhone": "Điện thoại: {{phone}}",
     "callClinic": "Không thể nhận thêm yêu cầu đặt lịch trực tuyến lúc này. Vui lòng gọi điện cho phòng khám để được hỗ trợ.",
     "pick": {
       "title": "Chọn ngày và giờ khám",
@@ -204,7 +205,7 @@
     "submit": "Gửi yêu cầu đặt lịch",
     "consent": {
       "title": "Thông báo thu thập thông tin",
-      "text": "Phòng khám thu thập họ tên, số điện thoại, ngày sinh, lý do khám và ghi chú (nếu bạn nhập) chỉ để sắp xếp lịch hẹn cho bạn. Yêu cầu chưa được phòng khám xác nhận sẽ bị xóa sau 30 ngày. Phòng khám sẽ gọi điện hoặc nhắn tin cho bạn để xác nhận.",
+      "text": "Phòng khám thu thập họ tên, số điện thoại, ngày sinh, lý do khám và ghi chú (nếu bạn nhập) chỉ để sắp xếp lịch hẹn cho bạn. Yêu cầu không được phòng khám xác nhận sẽ bị xóa khoảng 30 ngày sau thời điểm bạn yêu cầu; yêu cầu đã xác nhận trở thành hồ sơ bệnh nhân và lịch hẹn của phòng khám. Phòng khám sẽ gọi điện hoặc nhắn tin cho bạn để xác nhận.",
       "label": "Tôi đã đọc và đồng ý cho phòng khám sử dụng thông tin trên để sắp xếp lịch hẹn."
     },
     "err": {

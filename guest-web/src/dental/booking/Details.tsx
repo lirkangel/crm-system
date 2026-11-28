@@ -70,12 +70,10 @@ export function Details({
         <textarea id="b-note" className={inputClass + " min-h-24"} value={draft.note} onChange={(e) => set("note", e.target.value)} />
       </Field>
       <p className={`text-right text-xs ${draft.note.length > 500 ? "text-red-700" : "text-slate-600"}`}>{draft.note.length}/500</p>
-      {/* Honeypot: off-screen, unreachable by keyboard and hidden from assistive tech. */}
+      {/* Honeypot: off-screen, unreachable by keyboard and hidden from assistive tech. The DOM name and id are
+          deliberately meaningless so form fillers do not fill it; the JSON field is still `website`. */}
       <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
-        <label>
-          Website
-          <input type="text" name="website" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(e) => set("website", e.target.value)} />
-        </label>
+        <input type="text" id="hp_extra" name="hp_extra" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(e) => set("website", e.target.value)} />
       </div>
       <div className="rounded-lg border border-slate-300 bg-white p-4">
         <h3 className="text-sm font-semibold">{t("booking.consent.title")}</h3>

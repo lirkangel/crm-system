@@ -49,6 +49,7 @@ export function BookingApp() {
     const fresh = await load();
     if (fresh) {
       setDate(fresh.days[0]?.date ?? null);
+      setTime(null);
       setStep("pick");
     }
   }, [load]);
@@ -111,7 +112,7 @@ export function BookingApp() {
       body = <Notice title="booking.unavailableTitle" text="booking.unavailable" />;
       break;
     case "call":
-      body = <Notice title="booking.callTitle" text="booking.callClinic" />;
+      body = <Notice title="booking.callTitle" text="booking.callClinic" phone={slots?.clinicPhone} />;
       break;
     case "failed":
       body = (
@@ -127,7 +128,7 @@ export function BookingApp() {
     case "pick":
       body =
         slots && slots.days.length === 0 ? (
-          <Notice title="booking.callTitle" text="booking.noSlots" />
+          <Notice title="booking.callTitle" text="booking.noSlots" phone={slots?.clinicPhone} />
         ) : (
           <PickTime
             days={slots?.days ?? []}
@@ -184,12 +185,19 @@ export function BookingApp() {
   );
 }
 
-function Notice({ title, text }: { title: string; text: string }) {
+function Notice({ title, text, phone }: { title: string; text: string; phone?: string | null }) {
   const { t } = useTranslation();
   return (
     <section className="rounded-lg bg-white p-5 text-center">
       <h2 className="text-lg font-semibold">{t(title)}</h2>
       <p className="mt-2">{t(text)}</p>
+      {phone && (
+        <p className="mt-3">
+          <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="inline-block min-h-11 font-semibold text-blue-700 underline">
+            {t("booking.callPhone", { phone })}
+          </a>
+        </p>
+      )}
     </section>
   );
 }

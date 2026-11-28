@@ -179,10 +179,13 @@ describe("booking page", () => {
     const { container } = render(<App />);
     await pickTime();
     await screen.findByLabelText(t("booking.fullName"));
-    const trap = container.querySelector('input[name="website"]') as HTMLInputElement;
+    const trap = container.querySelector('input[name="hp_extra"]') as HTMLInputElement;
     expect(trap).not.toBeNull();
     expect(trap.getAttribute("tabindex")).toBe("-1");
     expect(trap.closest("[aria-hidden='true']")).not.toBeNull();
+    expect(trap.getAttribute("autocomplete")).toBe("off");
+    expect(container.querySelector('[name="website"], #website')).toBeNull();
+    expect(container.textContent).not.toMatch(/website/i);
   });
 
   it("submit stays disabled until the form is valid", async () => {
@@ -215,5 +218,74 @@ describe("booking page", () => {
     await submit();
     expect(await screen.findByText(t("booking.err.slotTaken"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeInTheDocument();
+  });
+
+  it("App also routes /dat-lich/ with a trailing slash", async () => {
+    vi.stubGlobal("location", { hash: "", pathname: "/dat-lich/", search: "", hostname: "nhakhoa.mathisterben.org" });
+    serve({ slots: () => ok(slots) });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: t("booking.pick.title") })).toBeInTheDocument();
+  });
+
+  it("no free days shows the clinic number as a tel link", async () => {
+    serve({ slots: () => ok({ ...slots, days: [], clinicPhone: "0901 234 567" }) });
+    render(<App />);
+    const link = await screen.findByRole("link", { name: /0901 234 567/ });
+    expect(link).toHaveAttribute("href", "tel:0901234567");
+  });
+
+  it("limit shows the clinic number when known and none when not", async () => {
+    serve({ slots: () => ok({ ...slots, clinicPhone: "0901234567" }), post: () => problem(429, "DENTAL_BOOKING_LIMIT") });
+    const first = render(<App />);
+    await pickTime();
+    await fillDetails();
+    await submit();
+    expect(await screen.findByRole("link", { name: /0901234567/ })).toHaveAttribute("href", "tel:0901234567");
+    first.unmount();
+
+    serve({ slots: () => ok({ ...slots, clinicPhone: null }), post: () => problem(409, "DENTAL_BOOKING_FULL") });
+    render(<App />);
+    await pickTime();
+    await fillDetails();
+    await submit();
+    expect(await screen.findByText(t("booking.callClinic"))).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("unavailable keeps the generic text without a number", async () => {
+    serve({ slots: () => problem(404, "NOT_FOUND") });
+    render(<App />);
+    expect(await screen.findByText(t("booking.unavailable"))).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("retry after a failed refresh returns to the pick screen with the message and no time chosen", async () => {
+    let n = 0;
+    serve({
+      slots: () => (n++ === 1 ? problem(500, "ERROR") : ok(slots)),
+      post: () => problem(409, "DENTAL_NOTICE_CHANGED"),
+    });
+    render(<App />);
+    await pickTime("08:30");
+    await fillDetails();
+    await submit();
+    await userEvent.click(await screen.findByRole("button", { name: t("common.retry") }));
+    expect(await screen.findByRole("heading", { name: t("booking.pick.title") })).toBeInTheDocument();
+    expect(screen.getAllByText(t("booking.err.noticeChanged")).length).toBeGreaterThan(0);
+    for (const b of screen.getAllByRole("button", { name: /^\d\d:\d\d$/ })) {
+      expect(b).toHaveAttribute("aria-pressed", "false");
+    }
+    expect(screen.getByRole("button", { name: t("dental.next") })).toBeDisabled();
+  });
+
+  it("a bare 429 is the retryable error, not the call-the-clinic screen", async () => {
+    serve({ slots: () => ok(slots), post: () => problem(429, "RATE_LIMITED") });
+    render(<App />);
+    await pickTime();
+    await fillDetails();
+    await submit();
+    expect(await screen.findByText(t("common.error"))).toBeInTheDocument();
+    expect(screen.queryByText(t("booking.callClinic"))).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("booking.submit") })).toBeEnabled();
   });
 });

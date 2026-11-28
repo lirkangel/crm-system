@@ -8,6 +8,8 @@ export interface SlotsView {
   slotMinutes: number;
   noticeVersion: string;
   clinicName: string;
+  /** The number to call when online booking cannot help; null when the clinic has not set one. */
+  clinicPhone?: string | null;
   days: SlotDay[];
 }
 export interface BookingBody {
@@ -49,11 +51,13 @@ export function kindOf(status: number, code?: string): BookingFailureKind {
       return "full";
     case "DENTAL_NOTICE_CHANGED":
       return "noticeChanged";
+    case "RATE_LIMITED":
+      return "network";
     case "DENTAL_INVALID_FORM":
     case "BAD_REQUEST":
       return "invalid";
   }
-  if (status === 429) return "limit";
+  // A bare 429 is Foundation's transient rate limit: retryable, unlike the dental cap (DENTAL_BOOKING_LIMIT).
   if (status === 400) return "invalid";
   return "network";
 }
