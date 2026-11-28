@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** The pure slot grid: which slot starts exist, and which are free. No clock, no database. */
@@ -53,6 +54,32 @@ public final class BookingCalendar {
             .filter(i -> i.start().isBefore(slotEnd) && i.end().isAfter(slotStart))
             .count();
         return overlapping < settings.chairs();
+    }
+
+    /**
+     * The most intervals that are taken at the same moment anywhere inside the half-open window
+     * {@code [from, to)}: a sweep over the start and end events clipped to the window. Back-to-back intervals
+     * ({@code end == next start}) never count as simultaneous.
+     */
+    public static int peakOverlap(Instant from, Instant to, List<Interval> taken) {
+        List<Instant[]> events = new ArrayList<>();
+        for (Interval i : taken) {
+            Instant start = i.start().isAfter(from) ? i.start() : from;
+            Instant end = i.end().isBefore(to) ? i.end() : to;
+            if (start.isBefore(end)) {
+                events.add(new Instant[] {start, null});
+                events.add(new Instant[] {end, end});
+            }
+        }
+        // At the same instant, ends (non-null marker) sort before starts so touching intervals do not stack.
+        events.sort(Comparator.<Instant[], Instant>comparing(e -> e[0]).thenComparing(e -> e[1] == null ? 1 : 0));
+        int current = 0;
+        int peak = 0;
+        for (Instant[] e : events) {
+            current += e[1] == null ? 1 : -1;
+            peak = Math.max(peak, current);
+        }
+        return peak;
     }
 
     public boolean isSlotStart(Instant candidate, Instant now) {

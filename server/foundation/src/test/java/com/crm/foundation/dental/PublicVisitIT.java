@@ -446,7 +446,7 @@ class PublicVisitIT extends BookingITSupport {
         assertThat(submit(v.token(), form()).getStatusCode().value()).isEqualTo(201);
         JsonNode view = data(get(APPOINTMENTS + "/" + v.id(), v.staff()));
         Map<String, Object> change = new LinkedHashMap<>();
-        change.put("startsAt", at(LocalDate.parse(view.path("startsAt").asText().substring(0, 10)).plusDays(5), 15, 0));
+        change.put("startsAt", at(LocalDate.parse(view.path("startsAt").asText().substring(0, 10)).plusDays(5), 10, 30));
 
         ResponseEntity<String> moved = patch(APPOINTMENTS + "/" + v.id(), v.staff(), change, view.path("version").asText());
 

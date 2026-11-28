@@ -144,9 +144,8 @@ public class BookingStaffService {
         }
         Instant from = startsAt.toInstant();
         Instant to = from.plus(Duration.ofMinutes(minutes));
-        long overlapping = holds.taken(from, to, id).stream()
-            .filter(i -> i.start().isBefore(to) && i.end().isAfter(from)).count();
-        if (overlapping >= settings.chairs() && !Boolean.TRUE.equals(options.override())) {
+        int peak = BookingCalendar.peakOverlap(from, to, holds.taken(from, to, id));
+        if (peak >= settings.chairs() && !Boolean.TRUE.equals(options.override())) {
             throw DentalErrors.slotFull("No chair is free at this time; confirm with override to book it anyway");
         }
 

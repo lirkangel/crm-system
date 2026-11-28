@@ -211,6 +211,8 @@ A clinic books appointments for patients (name, phone and date of birth are requ
 7. The network path is Cloudflare Tunnel public hostname `nhakhoa.mathisterben.org` to `http://10.0.0.11:80` (Nginx Proxy Manager), whose proxy host for it forwards to `10.0.0.7:30084` (the guest-web NodePort). NPM must forward the original Host header (it does by default): Host now selects the site, so a rewritten Host gets 404. Set guest-web `REAL_IP_FROM=10.0.0.11/32` (NPM's address) and `externalTrafficPolicy: Local` on the guest-web Service (Tailscale clients also appear as 10.0.0.11: known, accepted).
 8. Cloudflare: a cache bypass rule for `/api/*` on that hostname, and Rocket Loader, Email Obfuscation and Web Analytics turned off (they rewrite or inject scripts and break the page's CSP).
 
+**If the calendar is flooded** (abuse): set `DENTAL_BOOKING_ENABLED` to false and restart, then decline the junk requests through the staff API, or with a reviewed SQL update setting `status = 'DECLINED'` and `decided_at = now()` on `dental.booking_request`.
+
 Check afterwards that `https://nhakhoa.mathisterben.org/api/v1/plugins/hotel/public/checkin` is 404 and that a link made for a booked appointment opens.
 
 **Staff endpoints** (all under `/api/v1/plugins/dental`):
@@ -244,6 +246,7 @@ A patient opens `https://nhakhoa.mathisterben.org/dat-lich`, picks a free time, 
 
 | Setting (env) | Default | Meaning |
 |---|---|---|
+| `dental.display-phone` (`DENTAL_DISPLAY_PHONE`) | empty | Clinic number the "please call the clinic" screens show as a `tel:` link (`clinicPhone` of the slots answer; null when empty) |
 | `dental.booking.enabled` (`DENTAL_BOOKING_ENABLED`) | `false` | Public booking works only when this and `dental.public.enabled` are true |
 | `dental.booking.hours` (`DENTAL_BOOKING_HOURS`) | `MON-FRI 08:00-12:00,13:30-19:00;SAT 08:00-12:00` | Weekly opening hours in clinic time (`Asia/Ho_Chi_Minh`); groups of day or day range plus `HH:mm-HH:mm` ranges; unlisted days closed |
 | `dental.booking.closed-dates` (`DENTAL_BOOKING_CLOSED_DATES`) | empty | Comma-separated ISO dates (holidays) |
@@ -254,11 +257,11 @@ A patient opens `https://nhakhoa.mathisterben.org/dat-lich`, picks a free time, 
 | `dental.booking.max-per-client-per-day` | `5` | Requests per client key per clinic day (`429 DENTAL_BOOKING_LIMIT`) |
 | `dental.booking.max-pending-total` | `100` | Clinic-wide cap on pending requests (`409 DENTAL_BOOKING_FULL`: the page says "please call") |
 
-Only the first three have an env var; set the others as `dental.booking.*` properties. A slot is free when fewer than `chairs` `BOOKED` appointments and future `PENDING` requests overlap it. Creating or confirming a request, and staff booking or rescheduling, take one advisory lock; staff booking does not enforce capacity (phone double-booking is allowed), patient requests and the confirm step do.
+Only the rows with an env var can be set that way; set the others as `dental.booking.*` properties. A slot is free when fewer than `chairs` `BOOKED` appointments and future `PENDING` requests overlap it. Creating or confirming a request, and staff booking or rescheduling, take one advisory lock; staff booking does not enforce capacity (phone double-booking is allowed), patient requests and the confirm step do.
 
 **Public API** (under `/api/v1/plugins/dental/public`, behind both switches, no token):
 
-- `GET /booking/slots` returns `{ slotMinutes, noticeVersion, clinicName, days: [{ date, slots: ["08:00", ...] }] }`: only days with a free slot, times only, never counts.
+- `GET /booking/slots` returns `{ slotMinutes, noticeVersion, clinicName, clinicPhone, days: [{ date, slots: ["08:00", ...] }] }`: only days with a free slot, times only, never counts.
 - `POST /booking/requests` takes `{ fullName, phone, dateOfBirth, reasonCode, note?, startsAt, consent: true, noticeVersion, website }` and answers `201 { reference, startsAt }`. `startsAt` must be a currently free slot. Errors: `400 DENTAL_INVALID_FORM` (names the field), `409 DENTAL_NOTICE_CHANGED`, `409 DENTAL_SLOT_TAKEN`, `409 DENTAL_BOOKING_FULL`, `429 DENTAL_BOOKING_LIMIT`.
 - `website` is a honeypot: when filled, the server answers like a success (201, random reference, never stored).
 - Security rulings: there is **no per-phone cap** (an error for a capped phone would let anyone learn that a number has pending dental requests; the per-client and total caps bound abuse). The client key (trusted proxy `X-Client-IP`, or the remote address) is stored only as a keyed HMAC-SHA256, keyed from `DENTAL_FIELD_KEY`, never a plain hash (an IPv4 address can be reversed by trying them all). The 60-per-minute public rate limit still applies.
@@ -279,7 +282,8 @@ Audit events: `BOOKING_REQUEST_CONFIRM`, `BOOKING_REQUEST_DECLINE`, `BOOKING_NOT
 1. Legal check of the consent notice `booking-2026-11` (`guest-web/src/dental`, same sign-off as the other notices).
 2. Review `DENTAL_BOOKING_HOURS`, `DENTAL_BOOKING_CLOSED_DATES` (holidays) and `dental.booking.chairs` against the real clinic.
 3. A role with `dental.bookings.read` / `dental.bookings.write` (and `dental.appointments.write` to confirm) for the staff who handle requests.
-4. `DENTAL_BOOKING_ENABLED=true` together with `DENTAL_PUBLIC_ENABLED=true`. **Not before steps 1 and 2.**
+4. Set `DENTAL_DISPLAY_PHONE` so the call-the-clinic screens (no free days, request limit, online booking full) show a number.
+5. `DENTAL_BOOKING_ENABLED=true` together with `DENTAL_PUBLIC_ENABLED=true`. **Not before steps 1 and 2.**
 
 Check afterwards that `https://nhakhoa.mathisterben.org/dat-lich` loads and shows free times. `scripts/smoke-guest-checkin.sh` checks that, while the switch is off, the booking paths are 404 through nginx (dental and hotel hosts) and directly on the server, and that `/dat-lich` is the SPA.
 

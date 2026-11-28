@@ -6,6 +6,8 @@ import com.crm.dental.DentalSite;
 import com.crm.dental.Phones;
 import com.crm.dental.crypto.FieldCipher;
 import com.crm.foundation.Plugin.PluginProblem;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,8 @@ public class BookingService {
 
     /** The consent notice the booking page shows; a request made under another text is refused. */
     public static final String NOTICE_VERSION = "booking-2026-11";
+
+    private static final Logger LOG = LoggerFactory.getLogger(BookingService.class);
 
     static final int NAME_MIN = 2;
     static final int NAME_MAX = 200;
@@ -81,7 +85,7 @@ public class BookingService {
         List<SlotsView.Day> days = byDay.entrySet().stream()
             .map(e -> new SlotsView.Day(e.getKey(), List.copyOf(e.getValue())))
             .toList();
-        return new SlotsView(settings.slotMinutes(), NOTICE_VERSION, dentalSite.displayName(), days);
+        return new SlotsView(settings.slotMinutes(), NOTICE_VERSION, dentalSite.displayName(), dentalSite.displayPhone(), days);
     }
 
     /**
@@ -97,6 +101,7 @@ public class BookingService {
     @Transactional
     public BookingCreated create(BookingRequestBody body, String clientKey) {
         if (body != null && body.website() != null && !body.website().isBlank()) {
+            LOG.info("Booking honeypot hit");
             return pretendCreated(body);
         }
         Instant now = dentalClock.instant();
@@ -161,6 +166,9 @@ public class BookingService {
         String name = body.fullName() == null ? "" : body.fullName().trim();
         if (name.length() < NAME_MIN || name.length() > NAME_MAX) {
             throw DentalErrors.invalidForm("fullName must be " + NAME_MIN + " to " + NAME_MAX + " characters");
+        }
+        if (name.chars().anyMatch(Character::isISOControl)) {
+            throw DentalErrors.invalidForm("fullName must not contain control characters");
         }
         String phone;
         try {

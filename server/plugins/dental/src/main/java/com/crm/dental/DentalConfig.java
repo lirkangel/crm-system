@@ -35,8 +35,10 @@ public class DentalConfig {
     DentalSite dentalSite(
             @Value("${dental.public.enabled:${DENTAL_PUBLIC_ENABLED:false}}") boolean publicEnabled,
             @Value("${dental.guest-base-url:${DENTAL_GUEST_BASE_URL:https://nhakhoa.mathisterben.org}}") String baseUrl,
-            @Value("${dental.display-name:${DENTAL_DISPLAY_NAME:Nha khoa}}") String displayName) {
-        return new DentalSite(publicEnabled, baseUrl.trim().replaceAll("/+$", ""), displayName);
+            @Value("${dental.display-name:${DENTAL_DISPLAY_NAME:Nha khoa}}") String displayName,
+            @Value("${dental.display-phone:${DENTAL_DISPLAY_PHONE:}}") String displayPhone) {
+        String phone = displayPhone == null || displayPhone.isBlank() ? null : displayPhone.trim();
+        return new DentalSite(publicEnabled, baseUrl.trim().replaceAll("/+$", ""), displayName, phone);
     }
 
     /** The CCCD reader, shared with other plugins as a plain library; no Spring in it, so dental declares the bean. */

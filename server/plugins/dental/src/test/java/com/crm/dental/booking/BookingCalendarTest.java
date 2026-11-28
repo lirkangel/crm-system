@@ -98,4 +98,36 @@ class BookingCalendarTest {
         assertThat(cal.isSlotStart(at(MONDAY, 8, 30), now)).isTrue();
         assertThat(cal.isSlotStart(at(MONDAY, 8, 10), now)).isFalse();
     }
+
+    @Test
+    void peak_overlap_counts_simultaneous_not_back_to_back() {
+        Instant from = at(MONDAY, 9, 0);
+        Instant to = at(MONDAY, 10, 0);
+        var backToBack = List.of(
+            new BookingCalendar.Interval(at(MONDAY, 9, 0), at(MONDAY, 9, 30)),
+            new BookingCalendar.Interval(at(MONDAY, 9, 30), at(MONDAY, 10, 0)));
+        var overlapping = List.of(
+            new BookingCalendar.Interval(at(MONDAY, 9, 0), at(MONDAY, 9, 45)),
+            new BookingCalendar.Interval(at(MONDAY, 9, 30), at(MONDAY, 10, 0)));
+
+        assertThat(BookingCalendar.peakOverlap(from, to, backToBack)).isEqualTo(1);
+        assertThat(BookingCalendar.peakOverlap(from, to, overlapping)).isEqualTo(2);
+        assertThat(BookingCalendar.peakOverlap(from, to, List.of())).isZero();
+    }
+
+    @Test
+    void peak_overlap_clips_to_window_and_is_half_open() {
+        Instant from = at(MONDAY, 9, 0);
+        Instant to = at(MONDAY, 10, 0);
+        var outside = List.of(
+            new BookingCalendar.Interval(at(MONDAY, 8, 0), at(MONDAY, 9, 0)),
+            new BookingCalendar.Interval(at(MONDAY, 10, 0), at(MONDAY, 11, 0)));
+        var straddling = List.of(
+            new BookingCalendar.Interval(at(MONDAY, 8, 30), at(MONDAY, 9, 30)),
+            new BookingCalendar.Interval(at(MONDAY, 9, 15), at(MONDAY, 11, 0)),
+            new BookingCalendar.Interval(at(MONDAY, 9, 20), at(MONDAY, 9, 25)));
+
+        assertThat(BookingCalendar.peakOverlap(from, to, outside)).isZero();
+        assertThat(BookingCalendar.peakOverlap(from, to, straddling)).isEqualTo(3);
+    }
 }

@@ -32,8 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The public online booking API: free slots, requests that hold a slot, and the caps. The slot rules are global
- * (one chair), so each test uses its own clinic day (today + 2 .. today + 13) and times other than 10:00 (where
- * the pre-visit ITs of this context book). Every test shares one client key
+ * (one chair), so each test uses its own clinic day (today + 2 .. today + 13) and times other than 10:00 and
+ * 10:30 (where the pre-visit ITs of this context book and reschedule to). Every test shares one client key
  * (the loopback address), so booking requests are deleted before and after each test.
  */
 class PublicBookingIT extends BookingITSupport {
@@ -139,6 +139,7 @@ class PublicBookingIT extends BookingITSupport {
         assertThat(view.path("slotMinutes").asInt()).isEqualTo(30);
         assertThat(view.path("noticeVersion").asText()).isEqualTo(NOTICE);
         assertThat(view.path("clinicName").asText()).isNotBlank();
+        assertThat(view.path("clinicPhone").isNull()).as("no DENTAL_DISPLAY_PHONE configured").isTrue();
         assertThat(view.path("days").size()).isGreaterThan(0);
         for (JsonNode d : view.path("days")) {
             assertThat(d.path("slots").size()).as("only days with a free slot").isGreaterThan(0);
@@ -329,6 +330,8 @@ class PublicBookingIT extends BookingITSupport {
         ResponseEntity<String> noConsent = create(with(valid, "consent", false));
         ResponseEntity<String> shortName = create(with(valid, "fullName", " A "));
         ResponseEntity<String> longNote = create(with(valid, "note", "x".repeat(501)));
+        ResponseEntity<String> newlineName = create(with(valid, "fullName", "Nguyen\nVan Dat"));
+        ResponseEntity<String> tabName = create(with(valid, "fullName", "Nguyen\tVan Dat"));
 
         assertProblem(badPhone, 400, "DENTAL_INVALID_FORM");
         assertThat(json(badPhone).path("detail").asText()).contains("phone");
@@ -340,6 +343,9 @@ class PublicBookingIT extends BookingITSupport {
         assertThat(json(noConsent).path("detail").asText()).contains("consent");
         assertProblem(shortName, 400, "DENTAL_INVALID_FORM");
         assertThat(json(shortName).path("detail").asText()).contains("fullName");
+        assertProblem(newlineName, 400, "DENTAL_INVALID_FORM");
+        assertThat(json(newlineName).path("detail").asText()).contains("fullName").doesNotContain("Nguyen");
+        assertProblem(tabName, 400, "DENTAL_INVALID_FORM");
         assertProblem(longNote, 400, "DENTAL_INVALID_FORM");
         assertThat(longNote.getBody()).doesNotContain("xxxx");
         assertThat(requestRows()).isZero();

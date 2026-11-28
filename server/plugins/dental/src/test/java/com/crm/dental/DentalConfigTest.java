@@ -37,6 +37,14 @@ class DentalConfigTest {
         assertThat(cipher.enabled()).isTrue();
     }
 
+    @Test
+    void display_phone_is_trimmed_and_null_when_unset() {
+        assertThat(config.dentalSite(false, "https://x.example/", "Nha khoa", " 0901 234 567 ").displayPhone())
+            .isEqualTo("0901 234 567");
+        assertThat(config.dentalSite(false, "https://x.example/", "Nha khoa", "").displayPhone()).isNull();
+        assertThat(config.dentalSite(false, "https://x.example/", "Nha khoa", "  ").displayPhone()).isNull();
+    }
+
     private com.crm.dental.booking.BookingSettings settings(int chairs) {
         return config.bookingSettings(false, "MON-FRI 08:00-12:00,13:30-19:00;SAT 08:00-12:00", "", 30, chairs, 14, 120,
             5, 100);
