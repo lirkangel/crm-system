@@ -169,5 +169,60 @@
       "scanLimit": "Too many photos sent. Please type the details or contact the clinic."
     },
     "backToIdentity": "Back to identity"
+  },
+  "booking": {
+    "title": "Book an appointment",
+    "docTitle": "Book an appointment",
+    "unavailableTitle": "Online booking is not open",
+    "unavailable": "Online booking isn't available right now. Please call the clinic to book.",
+    "callTitle": "Please call the clinic",
+    "noSlots": "There are no free times to book online right now. Please call the clinic.",
+    "callClinic": "We can't take more online booking requests right now. Please call the clinic for help.",
+    "pick": {
+      "title": "Choose a day and time",
+      "day": "Day",
+      "time": "Time"
+    },
+    "weekday": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "details": {
+      "title": "Your details",
+      "chosen": "Appointment time: {{time}} on {{date}}"
+    },
+    "fullName": "Full name",
+    "phone": "Phone number",
+    "dob": "Date of birth",
+    "reason": "Reason for the visit",
+    "note": "Note (optional)",
+    "submit": "Send booking request",
+    "consent": {
+      "title": "Notice on the information we collect",
+      "text": "The clinic collects your name, phone number, date of birth, reason for the visit and note (if you write one) only to arrange your appointment. A request the clinic has not confirmed is deleted after 30 days. The clinic will call or message you to confirm.",
+      "label": "I have read this and agree that the clinic may use the details above to arrange my appointment."
+    },
+    "err": {
+      "name": "Please enter your name (2 to 200 characters).",
+      "phone": "The phone number is not valid.",
+      "dob": "The date of birth is not valid.",
+      "reason": "Please choose a reason.",
+      "note": "The note can be at most 500 characters.",
+      "consent": "You need to agree to send the request.",
+      "slotTaken": "Someone just booked this time. Please pick another; what you typed is kept.",
+      "noticeChanged": "The notice was just updated. Please read it again, agree again and send.",
+      "invalid": "Some details are not valid. Please check the fields."
+    },
+    "booked": {
+      "title": "Booking request sent",
+      "reference": "Your reference",
+      "notConfirmed": "Your appointment is NOT confirmed yet. The request is waiting for the clinic to confirm.",
+      "contact": "The clinic will call or message you on Zalo to confirm."
+    }
   }
 }

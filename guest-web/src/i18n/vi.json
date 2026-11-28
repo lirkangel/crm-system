@@ -169,5 +169,60 @@
       "scanLimit": "Đã gửi quá nhiều ảnh. Vui lòng nhập thông tin hoặc liên hệ phòng khám."
     },
     "backToIdentity": "Quay lại thông tin giấy tờ"
+  },
+  "booking": {
+    "title": "Đặt lịch khám",
+    "docTitle": "Đặt lịch khám",
+    "unavailableTitle": "Chưa mở đặt lịch trực tuyến",
+    "unavailable": "Hiện chưa nhận đặt lịch trực tuyến. Vui lòng gọi điện cho phòng khám để đặt lịch.",
+    "callTitle": "Vui lòng gọi phòng khám",
+    "noSlots": "Hiện không còn giờ trống để đặt trực tuyến. Vui lòng gọi điện cho phòng khám.",
+    "callClinic": "Không thể nhận thêm yêu cầu đặt lịch trực tuyến lúc này. Vui lòng gọi điện cho phòng khám để được hỗ trợ.",
+    "pick": {
+      "title": "Chọn ngày và giờ khám",
+      "day": "Ngày khám",
+      "time": "Giờ khám"
+    },
+    "weekday": [
+      "CN",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7"
+    ],
+    "details": {
+      "title": "Thông tin của bạn",
+      "chosen": "Giờ hẹn: {{time}} ngày {{date}}"
+    },
+    "fullName": "Họ và tên",
+    "phone": "Số điện thoại",
+    "dob": "Ngày sinh",
+    "reason": "Lý do khám",
+    "note": "Ghi chú (không bắt buộc)",
+    "submit": "Gửi yêu cầu đặt lịch",
+    "consent": {
+      "title": "Thông báo thu thập thông tin",
+      "text": "Phòng khám thu thập họ tên, số điện thoại, ngày sinh, lý do khám và ghi chú (nếu bạn nhập) chỉ để sắp xếp lịch hẹn cho bạn. Yêu cầu chưa được phòng khám xác nhận sẽ bị xóa sau 30 ngày. Phòng khám sẽ gọi điện hoặc nhắn tin cho bạn để xác nhận.",
+      "label": "Tôi đã đọc và đồng ý cho phòng khám sử dụng thông tin trên để sắp xếp lịch hẹn."
+    },
+    "err": {
+      "name": "Vui lòng nhập họ tên (2 đến 200 ký tự).",
+      "phone": "Số điện thoại chưa đúng.",
+      "dob": "Ngày sinh chưa đúng.",
+      "reason": "Vui lòng chọn lý do khám.",
+      "note": "Ghi chú tối đa 500 ký tự.",
+      "consent": "Cần đồng ý để gửi yêu cầu.",
+      "slotTaken": "Giờ này vừa có người đặt. Vui lòng chọn giờ khác; thông tin bạn đã nhập vẫn được giữ.",
+      "noticeChanged": "Nội dung thông báo vừa được cập nhật. Vui lòng đọc lại, đồng ý lại rồi gửi.",
+      "invalid": "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại các ô đã nhập."
+    },
+    "booked": {
+      "title": "Đã gửi yêu cầu đặt lịch",
+      "reference": "Mã yêu cầu của bạn",
+      "notConfirmed": "Lịch hẹn CHƯA được xác nhận. Yêu cầu của bạn đang chờ phòng khám xác nhận.",
+      "contact": "Phòng khám sẽ gọi điện hoặc nhắn tin Zalo cho bạn để xác nhận."
+    }
   }
 }

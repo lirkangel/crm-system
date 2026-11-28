@@ -521,6 +521,14 @@ describe("App", () => {
     await waitFor(() => expect(document.title).toBe("Pre-arrival registration"));
   });
 
+  it("dat_lich_path_on_other_host_stays_hotel", async () => {
+    resetToken();
+    vi.stubGlobal("location", { hash: "", pathname: "/dat-lich", search: "", hostname: "checkin.mathisterben.org" });
+    render(<App />);
+    expect(await screen.findByText(i18n.t("invalid"))).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it("error_boundary_renders_failed_view", () => {
     const Boom = () => {
       throw new Error("boom");
