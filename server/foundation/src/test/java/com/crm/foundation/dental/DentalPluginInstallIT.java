@@ -19,6 +19,8 @@ class DentalPluginInstallIT extends DentalITSupport {
     private static final List<String> DENTAL_PERMISSIONS = List.of(
         "dental.appointments.read",
         "dental.appointments.write",
+        "dental.bookings.read",
+        "dental.bookings.write",
         "dental.patients.read",
         "dental.patients.write",
         "dental.previsit.read");
@@ -36,7 +38,7 @@ class DentalPluginInstallIT extends DentalITSupport {
         PluginRegistry entry = registryService.findByPluginId(DENTAL_PLUGIN_ID).orElseThrow();
         assertThat(entry.getState()).as(entry.getErrorMessage()).isEqualTo(PluginState.ACTIVE.name());
         assertThat(entry.getSchemaName()).isEqualTo(DENTAL_SCHEMA);
-        assertThat(entry.getVersion()).isEqualTo("0.1.0");
+        assertThat(entry.getVersion()).isEqualTo("0.2.0");
         assertThat(registryService.findByPluginId(HOTEL_PLUGIN_ID).orElseThrow().getState())
             .isEqualTo(PluginState.ACTIVE.name());
 

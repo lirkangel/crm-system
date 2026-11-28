@@ -23,6 +23,18 @@ public interface BookingRequestRepository extends JpaRepository<BookingRequest, 
 
     boolean existsByReference(String reference);
 
+    /** Requests of one decided status (or pending and not yet started) starting in {@code [from, to)}, by start. */
+    @Query("select r from DentalBookingRequest r where r.status = :status and r.startsAt >= :from and r.startsAt < :to order by r.startsAt, r.id")
+    List<BookingRequest> findByStatusBetween(@Param("status") BookingStatus status, @Param("from") Instant from,
+                                             @Param("to") Instant to);
+
+    @Query("select r from DentalBookingRequest r where r.status = 'PENDING' and r.startsAt > :now and r.startsAt >= :from and r.startsAt < :to order by r.startsAt, r.id")
+    List<BookingRequest> findOpenBetween(@Param("now") Instant now, @Param("from") Instant from, @Param("to") Instant to);
+
+    /** Expired ones: marked so, or pending with the start passed (not yet marked by the hourly upkeep). */
+    @Query("select r from DentalBookingRequest r where (r.status = 'EXPIRED' or (r.status = 'PENDING' and r.startsAt <= :now)) and r.startsAt >= :from and r.startsAt < :to order by r.startsAt, r.id")
+    List<BookingRequest> findExpiredBetween(@Param("now") Instant now, @Param("from") Instant from, @Param("to") Instant to);
+
     /** Pending, not yet started requests starting in {@code (after, before)}: the candidates that may hold a slot. */
     @Query("""
         select r from DentalBookingRequest r

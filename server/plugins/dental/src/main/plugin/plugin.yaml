@@ -1,5 +1,5 @@
 id: com.crm.dental
-version: 0.1.0
+version: 0.2.0
 display-name:
   vi: "Nha khoa"
   en: "Dental"
@@ -11,6 +11,8 @@ permissions-declared:
   - dental.appointments.read
   - dental.appointments.write
   - dental.previsit.read
+  - dental.bookings.read
+  - dental.bookings.write
 foundation-services-used:
   - persistence
   - rest
