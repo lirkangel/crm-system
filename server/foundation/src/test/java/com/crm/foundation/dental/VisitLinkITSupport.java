@@ -133,4 +133,23 @@ abstract class VisitLinkITSupport extends DentalITSupport {
     protected static OffsetDateTime at(LocalDate day, int hour, int minute) {
         return day.atTime(hour, minute).atOffset(CLINIC);
     }
+
+    /** Both online booking routes answer 404 {@code DENTAL_NOT_FOUND}, a well-formed request included. */
+    protected void assertBookingPathsNotFound() {
+        String base = DENTAL_API + "/public/booking";
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("fullName", "Nguyen Van Dat");
+        request.put("phone", "0912345678");
+        request.put("dateOfBirth", "1990-05-17");
+        request.put("reasonCode", "CHECKUP");
+        request.put("startsAt", at(LocalDate.now().plusDays(3), 15, 0));
+        request.put("consent", true);
+        request.put("noticeVersion", "booking-2026-11");
+        for (ResponseEntity<String> response : java.util.List.of(
+                get(base + "/slots", null), post(base + "/requests", null, request), post(base + "/requests", null, null))) {
+            assertThat(response.getStatusCode().value()).as(response.getBody()).isEqualTo(404);
+            assertThat(json(response).path("code").asText()).isEqualTo("DENTAL_NOT_FOUND");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dental.booking_request", Integer.class)).isZero();
+    }
 }

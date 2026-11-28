@@ -26,6 +26,12 @@ public final class DentalErrors {
     public static final String SCAN_UNSUPPORTED = "DENTAL_SCAN_UNSUPPORTED";
     public static final String SCAN_LIMIT = "DENTAL_SCAN_LIMIT";
     public static final String SCAN_BUSY = "DENTAL_SCAN_BUSY";
+    public static final String SLOT_TAKEN = "DENTAL_SLOT_TAKEN";
+    public static final String BOOKING_LIMIT = "DENTAL_BOOKING_LIMIT";
+    public static final String BOOKING_FULL = "DENTAL_BOOKING_FULL";
+    public static final String NOTICE_CHANGED = "DENTAL_NOTICE_CHANGED";
+    public static final String SLOT_FULL = "DENTAL_SLOT_FULL";
+    public static final String REQUEST_CLOSED = "DENTAL_REQUEST_CLOSED";
 
     private DentalErrors() {
     }
@@ -123,5 +129,38 @@ public final class DentalErrors {
     /** 503: too many QR decodes are running; retry shortly. */
     public static PluginProblem scanBusy(String detail) {
         return new PluginProblem(503, SCAN_BUSY, detail);
+    }
+
+    /** 409: the requested time is not (or no longer) a free slot of the online booking calendar. */
+    public static PluginProblem slotTaken(String detail) {
+        return new PluginProblem(409, SLOT_TAKEN, detail);
+    }
+
+    /**
+     * 429: the per-phone or the per-client booking cap is reached. One code for both, so the answer never tells
+     * whether a phone already has a booking.
+     */
+    public static PluginProblem bookingLimit(String detail) {
+        return new PluginProblem(429, BOOKING_LIMIT, detail);
+    }
+
+    /** 409: the clinic-wide cap of pending online requests is reached; the patient should call. */
+    public static PluginProblem bookingFull(String detail) {
+        return new PluginProblem(409, BOOKING_FULL, detail);
+    }
+
+    /** 409: the consent notice the patient saw is not the current one; the page reloads the text. */
+    public static PluginProblem noticeChanged(String detail) {
+        return new PluginProblem(409, NOTICE_CHANGED, detail);
+    }
+
+    /** 409: confirming would exceed the chairs of the slot (staff may override). */
+    public static PluginProblem slotFull(String detail) {
+        return new PluginProblem(409, SLOT_FULL, detail);
+    }
+
+    /** 409: the booking request is no longer pending (already decided, or expired). */
+    public static PluginProblem requestClosed(String detail) {
+        return new PluginProblem(409, REQUEST_CLOSED, detail);
     }
 }

@@ -31,11 +31,14 @@ public interface BookingRequestRepository extends JpaRepository<BookingRequest, 
     List<BookingRequest> findHolding(@Param("now") Instant now, @Param("after") Instant after,
                                      @Param("before") Instant before);
 
-    /** A pending request whose start has passed was never decided: it expires, decided at its start time. */
+    /**
+     * A pending request whose start has passed was never decided: it expires, decided at its start time. The
+     * version moves on, so a staff decision made on the pending version fails.
+     */
     @Transactional
     @Modifying
     @Query("""
-        update DentalBookingRequest r set r.status = 'EXPIRED', r.decidedAt = r.startsAt
+        update DentalBookingRequest r set r.status = 'EXPIRED', r.decidedAt = r.startsAt, r.version = r.version + 1
         where r.status = 'PENDING' and r.startsAt <= :now
         """)
     int markExpired(@Param("now") Instant now);

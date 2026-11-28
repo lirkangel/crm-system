@@ -1,5 +1,6 @@
 package com.crm.dental.booking;
 
+import com.crm.dental.previsit.ReasonCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,8 +37,9 @@ public class BookingRequest {
     @Column(name = "date_of_birth", nullable = false)
     private LocalDate dateOfBirth;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "reason_code", nullable = false, length = 16)
-    private String reasonCode;
+    private ReasonCode reasonCode;
 
     /** IV || AES-GCM ciphertext of the patient's note. */
     @Column(name = "note_enc")
@@ -62,8 +64,9 @@ public class BookingRequest {
     @Column(name = "notice_version", nullable = false, length = 32)
     private String noticeVersion;
 
+    /** Set from the dental clock when the request is made. */
     @Column(name = "created_at", nullable = false)
-    private Instant createdAt = Instant.now();
+    private Instant createdAt;
 
     @Column(name = "decided_at")
     private Instant decidedAt;

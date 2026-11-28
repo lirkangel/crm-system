@@ -2,6 +2,7 @@ package com.crm.dental.booking;
 
 import com.crm.dental.appointment.Appointment;
 import com.crm.dental.appointment.AppointmentRepository;
+import com.crm.dental.appointment.AppointmentService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,8 +18,8 @@ import java.util.UUID;
 @Component
 public class Holds {
 
-    /** The longest appointment (480 minutes): rows starting earlier than this before the window cannot reach it. */
-    private static final Duration LONGEST = Duration.ofMinutes(480);
+    /** The longest appointment: rows starting earlier than this before the window cannot reach it. */
+    private static final Duration LONGEST = Duration.ofMinutes(AppointmentService.MAX_MINUTES);
 
     private final AppointmentRepository appointments;
     private final BookingRequestRepository requests;

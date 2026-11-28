@@ -306,6 +306,11 @@ class VisitLinkIT extends VisitLinkITSupport {
 
     // ── helpers ──────────────────────────────────────────────────────────────────────────────────
 
+    @Test
+    void booking_paths_404_while_booking_switch_off() {
+        assertBookingPathsNotFound();
+    }
+
     private long purgeAudits() {
         return jdbc.queryForObject(
             "SELECT count(*) FROM audit_event WHERE op = 'ID_SCAN_PURGE' AND plugin_id = 'com.crm.dental'", Long.class);

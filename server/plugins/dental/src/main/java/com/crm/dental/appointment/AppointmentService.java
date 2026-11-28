@@ -52,7 +52,8 @@ public class AppointmentService {
     static final String SUBMITTED = "SUBMITTED";
 
     static final int DEFAULT_MINUTES = 30;
-    static final int MAX_MINUTES = 480;
+    /** The longest appointment; also how far back {@link com.crm.dental.booking.Holds} looks for overlaps. */
+    public static final int MAX_MINUTES = 480;
 
     // The field name doubles as the bean name, which disambiguates from any Clock in the parent context.
     private final Clock dentalClock;

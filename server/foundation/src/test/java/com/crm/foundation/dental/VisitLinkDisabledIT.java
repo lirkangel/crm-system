@@ -79,4 +79,9 @@ class VisitLinkDisabledIT extends VisitLinkITSupport {
             .getStatusCode().value()).isEqualTo(404);
         assertThat(count("previsit_form", "appointment_id", id)).isZero();
     }
+
+    @Test
+    void booking_paths_404_while_public_off() {
+        assertBookingPathsNotFound();
+    }
 }

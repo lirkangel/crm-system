@@ -2,6 +2,7 @@ package com.crm.foundation.dental;
 
 import com.crm.foundation.Plugin.PluginContexts;
 import com.crm.foundation.Plugin.PluginHost;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -10,6 +11,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import java.lang.reflect.Method;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,6 +25,19 @@ class BookingStorageIT extends DentalDefaultITSupport {
     private PluginHost host;
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+    /** Patients inserted with their appointments, removed after each test with the requests. */
+    private final List<UUID> patients = new ArrayList<>();
+
+    @AfterEach
+    void deleteRows() {
+        jdbc.update("DELETE FROM dental.booking_request");
+        for (UUID patient : patients) {
+            jdbc.update("DELETE FROM dental.appointment WHERE patient_id = ?", patient);
+            jdbc.update("DELETE FROM dental.patient WHERE id = ?", patient);
+        }
+        patients.clear();
+    }
 
     @Test
     void migration_creates_booking_request_with_checks() {
@@ -76,6 +91,8 @@ class BookingStorageIT extends DentalDefaultITSupport {
             .isEqualTo("EXPIRED");
         assertThat(jdbc.queryForObject("SELECT decided_at = starts_at FROM dental.booking_request WHERE id = ?",
             Boolean.class, stale)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT version FROM dental.booking_request WHERE id = ?", Long.class, stale))
+            .as("expiring is a change: a staff decision made on the pending version must fail").isEqualTo(1L);
         assertThat(jdbc.queryForObject("SELECT status FROM dental.booking_request WHERE id = ?", String.class, future))
             .isEqualTo("PENDING");
     }
@@ -96,6 +113,7 @@ class BookingStorageIT extends DentalDefaultITSupport {
 
     private void insertAppointment(String status, Instant startsAt) {
         UUID patient = UUID.randomUUID();
+        patients.add(patient);
         jdbc.update("INSERT INTO dental.patient (id, full_name, name_search, phone, date_of_birth)"
             + " VALUES (?, 'Booked Patient', 'booked patient', '+84912000222', DATE '1990-01-01')", patient);
         jdbc.update("INSERT INTO dental.appointment (id, patient_id, starts_at, duration_minutes, status)"

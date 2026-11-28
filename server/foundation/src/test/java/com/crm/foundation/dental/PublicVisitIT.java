@@ -9,8 +9,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
@@ -25,21 +23,12 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The patient's public pre-visit API, with the public route switched on. */
-class PublicVisitIT extends VisitLinkITSupport {
+/** The patient's public pre-visit API, with the public route (and online booking, sharing the context) switched on. */
+class PublicVisitIT extends BookingITSupport {
 
-    private static final String TEST_KEY = "nERRVND9i0MldQ9zNhuM13SCQNs6+GfEj5DYcyrJiRw=";
     private static final String PUBLIC = DENTAL_API + "/public/visit";
     private static final String HEADER = "X-Visit-Token";
     private static final String BASE = "https://nhakhoa.mathisterben.org/#d/";
-
-    @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry registry) {
-        registry.add("foundation.plugins.directory", () -> dentalPluginDirectory().toString());
-        registry.add("dental.public.enabled", () -> "true");
-        registry.add("dental.field-key", () -> TEST_KEY);
-        registry.add("crm.public.rate-limit-per-minute", () -> "100000");
-    }
 
     /** An appointment for a patient born on {@code dob}, with a link; staff token, id and patient token. */
     private record Visit(String staff, UUID id, String token) {
