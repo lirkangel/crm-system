@@ -3,8 +3,6 @@ package com.crm.foundation.dental;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -18,16 +16,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Patients and phone bookings over HTTP: search, booking, the clinic-local day list, transitions, audit, sync. */
-class PatientAppointmentIT extends DentalITSupport {
+class PatientAppointmentIT extends DentalDefaultITSupport {
 
     private static final ZoneOffset CLINIC = ZoneOffset.ofHours(7);
     private static final String PATIENTS = DENTAL_API + "/patients";
     private static final String APPOINTMENTS = DENTAL_API + "/appointments";
-
-    @DynamicPropertySource
-    static void pluginDirectory(DynamicPropertyRegistry registry) {
-        registry.add("foundation.plugins.directory", () -> dentalPluginDirectory().toString());
-    }
 
     /** NFD turns each Hangul syllable into up to three jamo, so a 100-syllable name folds to 300 characters. */
     @Test
@@ -525,7 +518,7 @@ class PatientAppointmentIT extends DentalITSupport {
     private com.crm.foundation.Plugin.PluginHost host;
 
     @Test
-    void purge_job_is_registered_at_minute_5_in_ho_chi_minh_time() {
+    void dental_jobs_are_registered_in_ho_chi_minh_time() {
         // Same context as the other tests here (no extra Spring context): the child context via PluginContexts
         org.springframework.context.ConfigurableApplicationContext dental = com.crm.foundation.Plugin.PluginContexts.running(host, DENTAL_PLUGIN_ID);
 
@@ -536,15 +529,22 @@ class PatientAppointmentIT extends DentalITSupport {
             .map(org.springframework.scheduling.config.CronTask.class::cast)
             .toList();
 
-        assertThat(cronTasks).hasSize(1);
-        org.springframework.scheduling.config.CronTask purge = cronTasks.get(0);
-        assertThat(purge.getExpression()).isEqualTo("0 5 * * * *");
-        // dental classes are not on this classpath: compare by name
-        org.springframework.scheduling.support.ScheduledMethodRunnable runnable = methodRunnable(purge.getRunnable());
-        assertThat(org.springframework.util.ClassUtils.getUserClass(runnable.getTarget()).getName())
-            .isEqualTo("com.crm.dental.scan.DentalIdScanPurgeJob");
+        assertThat(cronTasks).hasSize(2);
+        // dental classes are not on this classpath: find the tasks by target class name
+        assertCron(cronTasks, "com.crm.dental.scan.DentalIdScanPurgeJob", "0 5 * * * *");
+        assertCron(cronTasks, "com.crm.dental.booking.BookingUpkeepJob", "0 10 * * * *");
+    }
+
+    private static void assertCron(List<org.springframework.scheduling.config.CronTask> tasks, String targetClass, String cron) {
+        org.springframework.scheduling.config.CronTask task = tasks.stream()
+            .filter(t -> org.springframework.util.ClassUtils.getUserClass(methodRunnable(t.getRunnable()).getTarget())
+                .getName().equals(targetClass))
+            .findFirst().orElseThrow(() -> new AssertionError("no cron task on " + targetClass));
+        org.springframework.scheduling.support.ScheduledMethodRunnable runnable = methodRunnable(task.getRunnable());
+        assertThat(task.getExpression()).as(targetClass).isEqualTo(cron);
         assertThat(runnable.getMethod().getName()).isEqualTo("run");
-        assertThat(runnable.getMethod().getAnnotation(org.springframework.scheduling.annotation.Scheduled.class).zone()).isEqualTo("Asia/Ho_Chi_Minh");
+        assertThat(runnable.getMethod().getAnnotation(org.springframework.scheduling.annotation.Scheduled.class).zone())
+            .as(targetClass).isEqualTo("Asia/Ho_Chi_Minh");
     }
 
     /** Spring wraps the method runnable in an outcome-tracking decorator: peel Runnable fields until it shows. */

@@ -3,6 +3,7 @@ package com.crm.dental.appointment;
 import com.crm.dental.DentalConfig;
 import com.crm.dental.DentalErrors;
 import com.crm.dental.IfMatch;
+import com.crm.dental.booking.BookingLock;
 import com.crm.dental.link.VisitLinkRepository;
 import com.crm.dental.link.VisitLinkService;
 import com.crm.dental.patient.Patient;
@@ -65,6 +66,7 @@ public class AppointmentService {
     private final AuditRecorder audit;
     private final CurrentUser currentUser;
     private final ObjectMapper objectMapper;
+    private final BookingLock bookingLock;
 
     /**
      * Books one appointment; an inline new patient is created only if the booking succeeds.
@@ -75,6 +77,7 @@ public class AppointmentService {
      */
     @Transactional
     public AppointmentView book(BookRequest request) {
+        bookingLock.acquire();
         if ((request.patientId() == null) == (request.newPatient() == null)) {
             throw DentalErrors.invalidAppointment("Give exactly one of patientId (an existing patient) or newPatient");
         }
@@ -131,6 +134,7 @@ public class AppointmentService {
      */
     @Transactional
     public AppointmentView reschedule(UUID id, RescheduleRequest request, String ifMatch) {
+        bookingLock.acquire();
         Appointment appointment = appointments.lockById(id)
             .orElseThrow(() -> DentalErrors.notFound("Appointment not found"));
         IfMatch.requireVersion(ifMatch, appointment.getVersion(), Appointment.class, id);

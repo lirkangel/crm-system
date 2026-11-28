@@ -32,4 +32,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
         order by a.startsAt, a.id
         """)
     List<Object[]> findDetailedBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+    /** {@code BOOKED} appointments starting in {@code (after, before)}: the candidates that may overlap a window. */
+    @Query("select a from DentalAppointment a where a.status = 'BOOKED' and a.startsAt > :after and a.startsAt < :before")
+    List<Appointment> findBookedStartingBetween(@Param("after") Instant after, @Param("before") Instant before);
 }
