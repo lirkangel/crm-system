@@ -1,5 +1,6 @@
 package com.crm.foundation.dental;
 
+import com.crm.foundation.Config.PublicRateLimitFilter;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -7,11 +8,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The public online booking API: free slots, requests that hold a slot, and the caps. The slot rules are global
- * (one chair), so each test uses its own clinic day (today + 2 .. today + 13) and, apart from the staff booking
- * test, times other than 10:00 (where the pre-visit ITs of this context book). Every test shares one client key
+ * (one chair), so each test uses its own clinic day (today + 2 .. today + 13) and times other than 10:00 (where
+ * the pre-visit ITs of this context book). Every test shares one client key
  * (the loopback address), so booking requests are deleted before and after each test.
  */
 class PublicBookingIT extends BookingITSupport {
@@ -113,14 +118,16 @@ class PublicBookingIT extends BookingITSupport {
 
     @Test
     void slots_list_only_free_times() {
+        // 16:00 is a time no other IT of this context books, so the slot is known free before the staff booking
         LocalDate day = clinicDay(3);
+        assertThat(slotsOn(day)).contains("16:00");
         Map<String, Object> patient = new LinkedHashMap<>();
         patient.put("fullName", "Staff Booked " + tag());
         patient.put("phone", phone());
         patient.put("dateOfBirth", "1985-01-02");
         Map<String, Object> booking = new LinkedHashMap<>();
         booking.put("newPatient", patient);
-        booking.put("startsAt", at(day, 10, 0));
+        booking.put("startsAt", at(day, 16, 0));
         ResponseEntity<String> booked = post(APPOINTMENTS, adminToken(), booking);
         assertThat(booked.getStatusCode().value()).as(booked.getBody()).isEqualTo(201);
         appointments.add(idOf(data(booked)));
@@ -137,7 +144,7 @@ class PublicBookingIT extends BookingITSupport {
             assertThat(d.path("slots").size()).as("only days with a free slot").isGreaterThan(0);
         }
         List<String> slots = slotsOn(day);
-        assertThat(slots).doesNotContain("10:00").contains("09:30", "10:30");
+        assertThat(slots).doesNotContain("16:00").contains("15:30", "16:30");
         assertThat(response.getBody()).as("times only, never counts or names").doesNotContain("Staff Booked");
     }
 
@@ -221,7 +228,7 @@ class PublicBookingIT extends BookingITSupport {
     }
 
     @Test
-    void per_phone_cap_gives_booking_limit() {
+    void per_phone_cap_answers_like_success_and_stores_nothing() {
         LocalDate day = clinicDay(8);
         String phone = phone();
         assertThat(create(request(phone, at(day, 14, 0))).getStatusCode().value()).isEqualTo(201);
@@ -229,11 +236,46 @@ class PublicBookingIT extends BookingITSupport {
         String spaced = "+84 " + phone.substring(1, 4) + " " + phone.substring(4);
         assertThat(create(request(spaced, at(day, 14, 30))).getStatusCode().value()).isEqualTo(201);
 
+        // A third request for the phone must not reveal that it already has bookings: it looks like a success
         ResponseEntity<String> third = create(request(phone, at(day, 15, 0)));
 
-        assertProblem(third, 429, "DENTAL_BOOKING_LIMIT");
-        assertThat(third.getBody()).doesNotContain(phone.substring(1));
+        assertThat(third.getStatusCode().value()).as(third.getBody()).isEqualTo(201);
+        assertThat(data(third).path("reference").asText()).matches("^[2-9A-HJKMNP-Z]{6}$");
+        assertThat(OffsetDateTime.parse(data(third).path("startsAt").asText())).isEqualTo(at(day, 15, 0));
+        assertThat(data(third).path("startsAt").asText()).endsWith("+07:00");
+        assertThat(requestRows()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dental.booking_request WHERE reference = ?",
+            Integer.class, data(third).path("reference").asText())).isZero();
         assertThat(slotsOn(day)).contains("15:00");
+    }
+
+    @Test
+    void client_key_is_stored_as_keyed_digest() throws Exception {
+        LocalDate day = clinicDay(2);
+        ResponseEntity<String> created = create(request(phone(), at(day, 14, 0)));
+        assertThat(created.getStatusCode().value()).as(created.getBody()).isEqualTo(201);
+        byte[] stored = jdbc.queryForObject("SELECT client_key_hash FROM dental.booking_request WHERE reference = ?",
+            byte[].class, data(created).path("reference").asText());
+
+        // The test client is the loopback address, as IPv4 or as the /64 key of IPv6 ::1
+        List<String> loopback = List.of(PublicRateLimitFilter.normalize("127.0.0.1"),
+            PublicRateLimitFilter.normalize("0:0:0:0:0:0:0:1"));
+        List<byte[]> keyed = new ArrayList<>();
+        for (String key : loopback) {
+            assertThat(stored).as("never a plain SHA-256 of the client key")
+                .isNotEqualTo(MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
+            keyed.add(keyedDigest(key));
+        }
+        assertThat(keyed).anySatisfy(expected -> assertThat(stored).isEqualTo(expected));
+    }
+
+    /** HMAC-SHA256 over the client key, keyed by HMAC-SHA256(field key, "dental-client-key"). */
+    private static byte[] keyedDigest(String clientKey) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(Base64.getDecoder().decode(TEST_KEY), "HmacSHA256"));
+        byte[] derived = mac.doFinal("dental-client-key".getBytes(StandardCharsets.UTF_8));
+        mac.init(new SecretKeySpec(derived, "HmacSHA256"));
+        return mac.doFinal(clientKey.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test

@@ -11,8 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -87,19 +85,19 @@ public class BookingService {
     }
 
     /**
-     * Stores a pending request holding its slot. A filled honeypot gets an answer like a success, with a reference
-     * that is never stored.
+     * Stores a pending request holding its slot. A filled honeypot, or a phone already at its pending cap, gets an
+     * answer like a success with a reference that is never stored, so the answer never reveals another person's
+     * bookings.
      *
-     * @param clientKey the client the public rate limit counted this request as; only its SHA-256 is stored
+     * @param clientKey the client the public rate limit counted this request as; only its keyed digest is stored
      * @throws PluginProblem {@code DENTAL_INVALID_FORM} (400) naming the field; {@code DENTAL_NOTICE_CHANGED}
-     *         (409); {@code DENTAL_BOOKING_LIMIT} (429) for the per-phone and per-client caps alike;
-     *         {@code DENTAL_BOOKING_FULL} (409); {@code DENTAL_SLOT_TAKEN} (409)
+     *         (409); {@code DENTAL_BOOKING_LIMIT} (429) for the per-client cap; {@code DENTAL_BOOKING_FULL} (409);
+     *         {@code DENTAL_SLOT_TAKEN} (409)
      */
     @Transactional
     public BookingCreated create(BookingRequestBody body, String clientKey) {
         if (body != null && body.website() != null && !body.website().isBlank()) {
-            return new BookingCreated(References.next(reference -> false),
-                body.startsAt() == null ? null : clinicTime(body.startsAt().toInstant()));
+            return pretendCreated(body);
         }
         Instant now = dentalClock.instant();
         Valid valid = validate(body, now);
@@ -108,13 +106,16 @@ public class BookingService {
         }
 
         bookingLock.acquire();
-        byte[] clientKeyHash = sha256(clientKey);
+        byte[] clientKeyHash = fieldCipher.clientKeyDigest(clientKey);
         Instant startOfToday = now.atZone(DentalConfig.CLINIC_ZONE).toLocalDate()
             .atStartOfDay(DentalConfig.CLINIC_ZONE).toInstant();
-        if (requests.countPendingFutureByPhone(valid.phone(), now) >= settings.maxPendingPerPhone()
-                || requests.countByClientKeyHashAndCreatedAtGreaterThanEqual(clientKeyHash, startOfToday)
-                    >= settings.maxPerClientPerDay()) {
+        if (requests.countByClientKeyHashAndCreatedAtGreaterThanEqual(clientKeyHash, startOfToday)
+                >= settings.maxPerClientPerDay()) {
             throw DentalErrors.bookingLimit("Too many booking requests; please call the clinic");
+        }
+        if (requests.countPendingFutureByPhone(valid.phone(), now) >= settings.maxPendingPerPhone()) {
+            // Any answer that differs would tell a stranger typing this phone that it already has bookings
+            return pretendCreated(body);
         }
         if (requests.countPendingFuture(now) >= settings.maxPendingTotal()) {
             throw DentalErrors.bookingFull("Online booking is full; please call the clinic");
@@ -144,6 +145,15 @@ public class BookingService {
         request.setCreatedAt(created);
         BookingRequest saved = requests.save(request);
         return new BookingCreated(saved.getReference(), clinicTime(saved.getStartsAt()));
+    }
+
+    /**
+     * The answer of a request that is silently dropped (honeypot filled, or the phone's pending cap reached):
+     * shaped exactly like a success, with a fresh reference that is never stored.
+     */
+    private static BookingCreated pretendCreated(BookingRequestBody body) {
+        return new BookingCreated(References.next(reference -> false),
+            body.startsAt() == null ? null : clinicTime(body.startsAt().toInstant()));
     }
 
     /** The checked, normalised fields of a request. */
@@ -191,13 +201,5 @@ public class BookingService {
 
     private static OffsetDateTime clinicTime(Instant instant) {
         return instant.atZone(DentalConfig.CLINIC_ZONE).toOffsetDateTime();
-    }
-
-    private static byte[] sha256(String value) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
-        }
     }
 }

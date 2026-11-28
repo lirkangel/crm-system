@@ -116,4 +116,27 @@ class FieldCipherTest {
         assertThatThrownBy(() -> cipher.decrypt(sealed, new byte[0])).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> cipher.decrypt(sealed)).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void client_key_digest_is_keyed_and_stable() throws Exception {
+        FieldCipher cipher = new FieldCipher(key(7));
+
+        byte[] digest = cipher.clientKeyDigest("203.0.113.7");
+
+        assertThat(digest).hasSize(32);
+        assertThat(cipher.clientKeyDigest("203.0.113.7")).isEqualTo(digest);
+        assertThat(cipher.clientKeyDigest("203.0.113.8")).isNotEqualTo(digest);
+        assertThat(new FieldCipher(key(8)).clientKeyDigest("203.0.113.7")).as("keyed by the field key").isNotEqualTo(digest);
+        byte[] plain = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("203.0.113.7".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(digest).as("not a plain, brute-forceable SHA-256").isNotEqualTo(plain);
+        // HMAC-SHA256(HMAC-SHA256(fieldKey, "dental-client-key"), clientKey)
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(key(7), "HmacSHA256"));
+        byte[] derived = mac.doFinal("dental-client-key".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        mac.init(new javax.crypto.spec.SecretKeySpec(derived, "HmacSHA256"));
+        assertThat(digest).isEqualTo(mac.doFinal("203.0.113.7".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertThatThrownBy(() -> FieldCipher.disabled().clientKeyDigest("203.0.113.7"))
+            .isInstanceOf(IllegalStateException.class);
+    }
 }

@@ -15,7 +15,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** One online booking request. The note is kept encrypted; the client key only as a hash. */
+/** One online booking request. The note is kept encrypted; the client key only as a keyed digest (HMAC). */
 @Entity(name = "DentalBookingRequest")
 @Table(schema = "dental", name = "booking_request")
 @Getter

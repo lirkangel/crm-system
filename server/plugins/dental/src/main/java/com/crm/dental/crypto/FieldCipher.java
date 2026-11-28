@@ -1,6 +1,7 @@
 package com.crm.dental.crypto;
 
 import javax.crypto.Cipher;
+import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -9,7 +10,7 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 
 /**
- * AES-256-GCM encryption of single text fields at rest. Output is {@code IV (12 bytes) || ciphertext+tag}, a
+ * AES-256-GCM encryption of single text fields at rest, and keyed digests of public client keys. Output is {@code IV (12 bytes) || ciphertext+tag}, a
  * fresh random IV per call. Never logs plaintext or key material; failures carry fixed messages only.
  */
 public final class FieldCipher {
@@ -20,7 +21,13 @@ public final class FieldCipher {
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    private static final String HMAC = "HmacSHA256";
+    /** Domain label of the key derived for client-key digests, so it is never the encryption key itself. */
+    private static final byte[] CLIENT_KEY_LABEL = "dental-client-key".getBytes(StandardCharsets.UTF_8);
+
     private final SecretKeySpec key;
+    /** HMAC-SHA256(field key, "dental-client-key"); null when disabled. */
+    private final SecretKeySpec clientKeyKey;
 
     /** A cipher that refuses to work, for when the public route is off and no key is configured. */
     public static FieldCipher disabled() {
@@ -30,11 +37,13 @@ public final class FieldCipher {
     public FieldCipher(byte[] key) {
         if (key == null) {
             this.key = null;
+            this.clientKeyKey = null;
         } else {
             if (key.length != KEY_BYTES) {
                 throw new IllegalArgumentException("Field key must be exactly " + KEY_BYTES + " bytes");
             }
             this.key = new SecretKeySpec(Arrays.copyOf(key, key.length), "AES");
+            this.clientKeyKey = new SecretKeySpec(hmac(new SecretKeySpec(key, HMAC), CLIENT_KEY_LABEL), HMAC);
         }
     }
 
@@ -86,6 +95,26 @@ public final class FieldCipher {
             return new String(cipher.doFinal(data, IV_BYTES, data.length - IV_BYTES), StandardCharsets.UTF_8);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Field decryption failed");
+        }
+    }
+
+    /**
+     * A keyed digest of a public client key (an IP address or /64 prefix): HMAC-SHA256 under a key derived from the
+     * field key. Stable for equal input, so it can be counted, but not reversible by trying every IPv4 address
+     * without the key, as a plain hash would be.
+     */
+    public byte[] clientKeyDigest(String clientKey) {
+        requireKey();
+        return hmac(clientKeyKey, clientKey.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static byte[] hmac(SecretKeySpec macKey, byte[] data) {
+        try {
+            Mac mac = Mac.getInstance(HMAC);
+            mac.init(macKey);
+            return mac.doFinal(data);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Keyed digest failed");
         }
     }
 
