@@ -24,7 +24,6 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -91,13 +90,14 @@ public class BookingStaffService {
 
     /**
      * One request. The note is decrypted only when {@code withNote} and one exists; that read is audited, in the
-     * same transaction and after the decryption, so an unreadable note leaves no audit row.
+     * same transaction and after the decryption, so an unreadable note leaves no audit row. {@code matches} (existing
+     * patients with the same phone) are looked up only when {@code withMatches}, i.e. the caller may read patients.
      *
      * @throws com.crm.foundation.Plugin.PluginProblem {@code DENTAL_NOT_FOUND} (404);
      *         {@code DENTAL_FIELD_UNREADABLE} (500) when the stored note fails authentication
      */
     @Transactional
-    public BookingRequestDetail detail(UUID id, boolean withNote) {
+    public BookingRequestDetail detail(UUID id, boolean withNote, boolean withMatches) {
         BookingRequest request = load(id);
         String note = null;
         if (withNote && request.getNoteEnc() != null) {
@@ -108,8 +108,9 @@ public class BookingStaffService {
             }
             audit.record(ENTITY_TYPE, id, AUDIT_NOTE_VIEW, null, null);
         }
-        List<BookingRequestDetail.Match> matches = patients.findByPhone(request.getPhone(), PageRequest.of(0, MAX_MATCHES))
-            .stream().map(p -> new BookingRequestDetail.Match(p.getId(), p.getFullName(), p.getDateOfBirth())).toList();
+        List<BookingRequestDetail.Match> matches = !withMatches ? List.of()
+            : patients.findByPhone(request.getPhone(), PageRequest.of(0, MAX_MATCHES))
+                .stream().map(p -> new BookingRequestDetail.Match(p.getId(), p.getFullName(), p.getDateOfBirth())).toList();
         return new BookingRequestDetail(BookingRequestView.of(request, dentalClock.instant()), note, matches,
             request.getAppointmentId(), request.getDeclineReason());
     }
@@ -121,7 +122,9 @@ public class BookingStaffService {
      *
      * @throws com.crm.foundation.Plugin.PluginProblem {@code DENTAL_NOT_FOUND} (404) for the request or the given
      *         patient; {@code DENTAL_REQUEST_CLOSED} (409); {@code DENTAL_VERSION_REQUIRED} (428);
-     *         {@code DENTAL_SLOT_FULL} (409); a stale {@code If-Match} is a 409
+     *         {@code DENTAL_SLOT_FULL} (409); {@code DENTAL_INVALID_APPOINTMENT} (400) for a moved time in the past;
+     *         a stale {@code If-Match} is a 409. The closed check precedes {@code If-Match}, so a stale second
+     *         decision answers {@code DENTAL_REQUEST_CLOSED}.
      */
     @Transactional
     public AppointmentView confirm(UUID id, ConfirmRequest body, String ifMatch) {
@@ -132,6 +135,9 @@ public class BookingStaffService {
 
         OffsetDateTime startsAt = options.startsAt() != null ? options.startsAt()
             : request.getStartsAt().atZone(DentalConfig.CLINIC_ZONE).toOffsetDateTime();
+        if (options.startsAt() != null && options.startsAt().toInstant().isBefore(now)) {
+            throw DentalErrors.invalidAppointment("startsAt must not be in the past");
+        }
         int minutes = options.durationMinutes() != null ? options.durationMinutes() : request.getDurationMinutes();
         if (minutes < 5 || minutes > AppointmentService.MAX_MINUTES) {
             throw DentalErrors.invalidAppointment("durationMinutes must be between 5 and " + AppointmentService.MAX_MINUTES);
@@ -163,7 +169,8 @@ public class BookingStaffService {
      *
      * @throws com.crm.foundation.Plugin.PluginProblem {@code DENTAL_NOT_FOUND} (404);
      *         {@code DENTAL_REQUEST_CLOSED} (409); {@code DENTAL_VERSION_REQUIRED} (428); a stale
-     *         {@code If-Match} is a 409
+     *         {@code If-Match} is a 409. The closed check precedes {@code If-Match}, so a stale second decision
+     *         answers {@code DENTAL_REQUEST_CLOSED}.
      */
     @Transactional
     public BookingRequestView decline(UUID id, DeclineRequest body, String ifMatch) {
@@ -196,7 +203,11 @@ public class BookingStaffService {
 
     /** The reason code as the clinic writes it: never the patient's note. */
     private static String label(BookingRequest request) {
-        return Map.of("CHECKUP", "Khám tổng quát", "PAIN", "Đau răng", "CLEANING", "Cạo vôi răng", "OTHER", "Khác")
-            .get(request.getReasonCode().name());
+        return switch (request.getReasonCode()) {
+            case CHECKUP -> "Khám tổng quát";
+            case PAIN -> "Đau răng";
+            case CLEANING -> "Cạo vôi răng";
+            case OTHER -> "Khác";
+        };
     }
 }

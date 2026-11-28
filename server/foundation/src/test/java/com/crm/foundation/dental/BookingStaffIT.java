@@ -43,7 +43,6 @@ class BookingStaffIT extends BookingITSupport {
         jdbc.update("DELETE FROM dental.booking_request");
         jdbc.update("DELETE FROM dental.appointment WHERE patient_id IN (SELECT id FROM dental.patient WHERE phone LIKE '+84913%')");
         jdbc.update("DELETE FROM dental.patient WHERE phone LIKE '+84913%'");
-        jdbc.update("DELETE FROM audit_event WHERE plugin_id = 'com.crm.dental' AND entity_type = ?", ENTITY);
     }
 
     private static LocalDate clinicDay(int plusDays) {
@@ -210,6 +209,14 @@ class BookingStaffIT extends BookingITSupport {
         createPatient(phone());
         UUID id = request(phone, clinicDay(4), 15, 0);
 
+        ResponseEntity<String> bookingsOnly = get(STAFF + "/" + id, tokenWith("booking_reader_only", "dental.bookings.read"));
+        assertThat(bookingsOnly.getStatusCode().value()).as(bookingsOnly.getBody()).isEqualTo(200);
+        assertThat(data(bookingsOnly).path("matches")).isEmpty();
+        assertThat(bookingsOnly.getBody()).doesNotContain("Existing Patient");
+        ResponseEntity<String> withPatients = get(STAFF + "/" + id,
+            tokenWith("booking_reader_patients", "dental.bookings.read", "dental.patients.read"));
+        assertThat(data(withPatients).path("matches")).hasSize(1);
+
         ResponseEntity<String> response = get(STAFF + "/" + id, adminToken());
 
         assertThat(response.getStatusCode().value()).as(response.getBody()).isEqualTo(200);
@@ -318,6 +325,18 @@ class BookingStaffIT extends BookingITSupport {
 
         assertThat(forced.getStatusCode().value()).as(forced.getBody()).isEqualTo(200);
         assertThat(status(id)).isEqualTo("CONFIRMED");
+    }
+
+    @Test
+    void confirm_to_a_past_time_is_rejected() {
+        LocalDate day = clinicDay(9);
+        UUID id = request(day, 14, 0);
+
+        ResponseEntity<String> response = confirm(id, adminToken(),
+            Map.of("startsAt", OffsetDateTime.now().minusHours(2)), "0");
+
+        assertProblem(response, 400, "DENTAL_INVALID_APPOINTMENT");
+        assertThat(status(id)).isEqualTo("PENDING");
     }
 
     @Test

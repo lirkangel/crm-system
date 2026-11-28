@@ -43,14 +43,16 @@ public class BookingRequestController {
         return noStore(CommonResponse.success(bookings.list(status(status), date(from, "from"), date(to, "to"))));
     }
 
-    /** The note is included only for a caller who also holds {@code dental.previsit.read}. */
+    /** The note needs {@code dental.previsit.read} too; the same-phone {@code matches} need {@code dental.patients.read}. */
     @GetMapping("/booking-requests/{id}")
     @PreAuthorize("hasAuthority('" + DentalPermissions.BOOKINGS_READ + "')")
     public ResponseEntity<CommonResponse<BookingRequestDetail>> get(
             @PathVariable("id") UUID id, Authentication authentication) {
         boolean mayReadNote = authentication.getAuthorities().stream()
             .anyMatch(a -> DentalPermissions.PREVISIT_READ.equals(a.getAuthority()));
-        return noStore(CommonResponse.success(bookings.detail(id, mayReadNote)));
+        boolean mayReadPatients = authentication.getAuthorities().stream()
+            .anyMatch(a -> DentalPermissions.PATIENTS_READ.equals(a.getAuthority()));
+        return noStore(CommonResponse.success(bookings.detail(id, mayReadNote, mayReadPatients)));
     }
 
     /** Needs both permissions: it books an appointment. */
