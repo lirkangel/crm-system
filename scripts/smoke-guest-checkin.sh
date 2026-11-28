@@ -6,6 +6,7 @@
 # postgres + crm-server + guest-web (nginx) on a unique docker network and checks, through the nginx port:
 #   - the public check-in API works end to end on the hotel host (summary, passport submission, staff read-back),
 #   - the dental pre-visit API works end to end on the dental host (appointment, link, summary, form, staff read),
+#   - the dental booking endpoints answer 404 while DENTAL_BOOKING_ENABLED is off, and /dat-lich is the SPA,
 #   - each host proxies only its own public API; the other host's API and any unknown Host are 404,
 #   - nothing from the staff side is reachable (every other /api path is 404),
 #   - security headers are on every response, caching rules hold,
@@ -188,6 +189,22 @@ functional)
   expect "nginx: same passport again 200" 200 "$(code -X POST $WEB$PUB/checkin/guests -H "$tok" -H "$js" -d "$body")"
   echo "$sub" | head -n -1 | grep -q 'C1234567' && bad "public response hides the document number" "number echoed" || ok "public response hides the document number"
   expect "summary lists the guest" 1 "$(curl -s $WEB$PUB/checkin -H "$tok" | jq '.data.guests | length')"
+
+  # ---- online booking (dental 0.2.0): off here (DENTAL_BOOKING_ENABLED is not set), although the pre-visit route is on ----
+  BK=$DPUB/booking
+  bkbody='{"fullName":"Smoke Booker","phone":"0912345678","dateOfBirth":"1990-05-17","reasonCode":"CHECKUP","startsAt":"2030-01-01T02:00:00Z","consent":true,"noticeVersion":"booking-2026-11","website":""}'
+  expect "booking off: slots on the dental host -> 404" 404 "$(code $DENTAL$BK/slots)"
+  expect "booking off: request on the dental host -> 404" 404 "$(code -X POST $DENTAL$BK/requests -H "$js" -d "$bkbody")"
+  expect "booking off: slots on the server -> 404" 404 "$(code $SERVER$BK/slots)"
+  expect "booking off: request on the server -> 404" 404 "$(code -X POST $SERVER$BK/requests -H "$js" -d "$bkbody")"
+  expect "hotel host: booking slots -> 404" 404 "$(code $WEB$BK/slots)"
+  expect "hotel host: booking request -> 404" 404 "$(code -X POST $WEB$BK/requests -H "$js" -d "$bkbody")"
+  expect "dental host: /dat-lich is the SPA" 200 "$(code $DENTAL/dat-lich)"
+  expect "dental host: /dat-lich no-store" "no-store" "$(has_header cache-control $DENTAL/dat-lich)"
+  bh=$(hdr $DENTAL/dat-lich)
+  echo "$bh" | grep -qi '^x-content-type-options: nosniff' && ok "nosniff on /dat-lich" || bad "nosniff on /dat-lich" "missing"
+  got=$(echo "$bh" | grep -i '^content-security-policy:' | sed 's/^[^:]*: *//')
+  expect "CSP on /dat-lich (exactly one, as specified)" "$CSP" "$got"
 
   # staff read-back over the server port
   rb=$(curl -s $SERVER$HOTEL/reservations/$RES/pre-arrival-guests -H "$auth")

@@ -129,7 +129,7 @@ The platform is Vietnamese-first (`vi-VN`): DD/MM/YYYY dates, VND currency (dot-
 
 ## Status
 
-> **Active development** — Foundation platform and plugin runtime complete. Hotel PMS Tier 1 on the server: the booking slice (rooms, guests, availability, reservations) and the stay slice (check-in, folio, check-out, front-desk lists; plugin 0.2.0) the CCCD scan (plugin 0.3.0) and guest online check-in (plugin 0.4.0, `guest-web/`) are done; the desktop screens are next.
+> **Active development** — Foundation platform and plugin runtime complete. Hotel PMS Tier 1 on the server: the booking slice (rooms, guests, availability, reservations) and the stay slice (check-in, folio, check-out, front-desk lists; plugin 0.2.0) the CCCD scan (plugin 0.3.0) and guest online check-in (plugin 0.4.0, `guest-web/`) are done; the dental plugin has pre-visit forms (0.1.0) and an online booking form (0.2.0, server and `guest-web/` page; the desktop screens are next).
 
 ### What's working
 
@@ -194,7 +194,7 @@ Before arrival, a guest opens a personal link on a phone, photographs each adult
 
   The server logs one INFO line at start saying whether `CRM_PUBLIC_PROXY_SECRET` is configured (never its value) and, at most once a minute, a WARN when a request carries a non-matching `X-Guest-Proxy-Secret` (the two secrets differ). guest-web refuses to start on a malformed `CRM_SERVER_URL`, a weak secret or a bad `REAL_IP_FROM`. CI builds the image as `10.0.0.7:30500/crm-guest-web:latest`; `scripts/smoke-guest-checkin.sh` runs the whole stack on the docker-host.
 
-### Dental pre-visit (dental 0.1.0)
+### Dental pre-visit (dental 0.1.0, now part of plugin 0.2.0)
 
 A clinic books appointments for patients (name, phone and date of birth are required) and hands each patient a personal link. Before the visit the patient opens it on a phone, photographs a CCCD (or types a passport or other document), answers the allergy, medicine and reason questions, and consents. A child under 14 on the visit date is filled in by a parent (name and phone) instead. Staff read the form on the appointment and can apply the corrected details to the patient record. The page is the same `guest-web/` container as hotel check-in, served at `https://nhakhoa.mathisterben.org`.
 
@@ -235,6 +235,53 @@ The `+` in a phone query must be sent as `%2B` (`?phone=%2B84912345678`): a raw 
 - Previous answers: a returning patient can reuse earlier allergy and medicine answers after confirming their date of birth against the patient record; the visit reason is returned only from this appointment's own form, never from an earlier visit; 5 wrong attempts per link lock that check.
 
 **Host routing in guest-web:** one nginx `server` per host. `HOTEL_HOST` (exact name, no wildcard) proxies only `/api/v1/plugins/hotel/public/`; `DENTAL_HOST` (exact name) proxies only `/api/v1/plugins/dental/public/`; any other Host is a 404 even for `/`, except `/healthz` (answers 200 with any Host; point the k8s readiness/liveness probe at it, not at `/`: the pod IP is an unknown Host). The two names must differ (compared lowercased). Both share the same hardening (normalised-path proxy, `;`/`%3b`/`%5c` guard, explicit `X-Guest-Proxy-Secret` and `X-Client-IP`, 11 MB body limit, security headers on every response). `scripts/smoke-guest-checkin.sh` covers both paths and the cross-host 404s.
+
+### Dental online booking (dental 0.2.0)
+
+A patient opens `https://nhakhoa.mathisterben.org/dat-lich`, picks a free time, enters name, phone, date of birth, a reason and an optional note, and consents (notice version `booking-2026-11`). That creates a `PENDING` booking request that holds the slot; it is **not** an appointment. Staff confirm it (which books a `BOOKED` appointment) or decline it through the API; the clinic then calls or messages the patient on Zalo. Unconfirmed requests expire after their start time (hourly upkeep). The desktop screens for requests are still to come: staff use the API for now.
+
+**It ships switched off.** The public booking endpoints work only when **both** `DENTAL_PUBLIC_ENABLED` and `DENTAL_BOOKING_ENABLED` are true; otherwise they answer 404 (and `/dat-lich` shows "please call the clinic"). Settings are read at plugin start; an invalid value fails the start and names the setting.
+
+| Setting (env) | Default | Meaning |
+|---|---|---|
+| `dental.booking.enabled` (`DENTAL_BOOKING_ENABLED`) | `false` | Public booking works only when this and `dental.public.enabled` are true |
+| `dental.booking.hours` (`DENTAL_BOOKING_HOURS`) | `MON-FRI 08:00-12:00,13:30-19:00;SAT 08:00-12:00` | Weekly opening hours in clinic time (`Asia/Ho_Chi_Minh`); groups of day or day range plus `HH:mm-HH:mm` ranges; unlisted days closed |
+| `dental.booking.closed-dates` (`DENTAL_BOOKING_CLOSED_DATES`) | empty | Comma-separated ISO dates (holidays) |
+| `dental.booking.slot-minutes` | `30` | Slot length; also the request length and default appointment length |
+| `dental.booking.chairs` | `1` | How many appointments may overlap one slot |
+| `dental.booking.horizon-days` | `14` | How far ahead patients may book, counting today |
+| `dental.booking.lead-minutes` | `120` | Earliest bookable slot is now plus this |
+| `dental.booking.max-per-client-per-day` | `5` | Requests per client key per clinic day (`429 DENTAL_BOOKING_LIMIT`) |
+| `dental.booking.max-pending-total` | `100` | Clinic-wide cap on pending requests (`409 DENTAL_BOOKING_FULL`: the page says "please call") |
+
+Only the first three have an env var; set the others as `dental.booking.*` properties. A slot is free when fewer than `chairs` `BOOKED` appointments and future `PENDING` requests overlap it. Creating or confirming a request, and staff booking or rescheduling, take one advisory lock; staff booking does not enforce capacity (phone double-booking is allowed), patient requests and the confirm step do.
+
+**Public API** (under `/api/v1/plugins/dental/public`, behind both switches, no token):
+
+- `GET /booking/slots` returns `{ slotMinutes, noticeVersion, clinicName, days: [{ date, slots: ["08:00", ...] }] }`: only days with a free slot, times only, never counts.
+- `POST /booking/requests` takes `{ fullName, phone, dateOfBirth, reasonCode, note?, startsAt, consent: true, noticeVersion, website }` and answers `201 { reference, startsAt }`. `startsAt` must be a currently free slot. Errors: `400 DENTAL_INVALID_FORM` (names the field), `409 DENTAL_NOTICE_CHANGED`, `409 DENTAL_SLOT_TAKEN`, `409 DENTAL_BOOKING_FULL`, `429 DENTAL_BOOKING_LIMIT`.
+- `website` is a honeypot: when filled, the server answers like a success (201, random reference, never stored).
+- Security rulings: there is **no per-phone cap** (an error for a capped phone would let anyone learn that a number has pending dental requests; the per-client and total caps bound abuse). The client key (trusted proxy `X-Client-IP`, or the remote address) is stored only as a keyed HMAC-SHA256, keyed from `DENTAL_FIELD_KEY`, never a plain hash (an IPv4 address can be reversed by trying them all). The 60-per-minute public rate limit still applies.
+
+**Staff API** (under `/api/v1/plugins/dental`; new keys `dental.bookings.read` and `dental.bookings.write`, granted to admin on load, so admins must log in again):
+
+| Endpoint | Permission |
+|---|---|
+| `GET /booking-requests?status=PENDING&from=&to=` (never includes the note) | `dental.bookings.read` |
+| `GET /booking-requests/{id}` (with `matches`: patients with the same phone; the decrypted note only with `dental.previsit.read`, audited `BOOKING_NOTE_VIEW`) | `dental.bookings.read` |
+| `POST /booking-requests/{id}/confirm` (`If-Match`; body `{ patientId?, startsAt?, durationMinutes?, dentist?, override? }`; creates the patient if no `patientId`; `409 DENTAL_SLOT_FULL` unless `override`; `409 DENTAL_REQUEST_CLOSED` when not pending) | `dental.bookings.write` AND `dental.appointments.write` |
+| `POST /booking-requests/{id}/decline` (`If-Match`; body `{ reason? }` up to 200 characters) | `dental.bookings.write` |
+
+Audit events: `BOOKING_REQUEST_CONFIRM`, `BOOKING_REQUEST_DECLINE`, `BOOKING_NOTE_VIEW`. Booking requests are not in the sync change feed.
+
+**Switch-on checklist** (on top of the pre-visit one above; the pre-visit steps, `DENTAL_FIELD_KEY` included, apply first):
+
+1. Legal check of the consent notice `booking-2026-11` (`guest-web/src/dental`, same sign-off as the other notices).
+2. Review `DENTAL_BOOKING_HOURS`, `DENTAL_BOOKING_CLOSED_DATES` (holidays) and `dental.booking.chairs` against the real clinic.
+3. A role with `dental.bookings.read` / `dental.bookings.write` (and `dental.appointments.write` to confirm) for the staff who handle requests.
+4. `DENTAL_BOOKING_ENABLED=true` together with `DENTAL_PUBLIC_ENABLED=true`. **Not before steps 1 and 2.**
+
+Check afterwards that `https://nhakhoa.mathisterben.org/dat-lich` loads and shows free times. `scripts/smoke-guest-checkin.sh` checks that, while the switch is off, the booking paths are 404 through nginx (dental and hotel hosts) and directly on the server, and that `/dat-lich` is the SPA.
 
 ## License
 

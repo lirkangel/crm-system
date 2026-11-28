@@ -23,9 +23,10 @@ Two artifacts from one repo: a **Spring Boot server** (deployed to home-lab k8s)
 - **`guest-web/`** (React page + nginx-unprivileged, port 8080) is built by the `build_guest_web` CI job → `10.0.0.7:30500/crm-guest-web:latest`, NodePort 30084. Env: `CRM_SERVER_URL`, `CRM_PUBLIC_PROXY_SECRET` (also set on the server), `REAL_IP_FROM` (tunnel connector's exact /32; default trusts no proxy).
 - **Public URL:** `checkin.mathisterben.org` via the Cloudflare Tunnel → `http://10.0.0.11:80` (Nginx Proxy Manager, forwards the original Host) → `10.0.0.7:30084`. nginx selects the site by exact Host (`HOTEL_HOST`, `DENTAL_HOST`) and exposes only that host's public API; any other Host is 404 except `/healthz`. The k8s probe must hit `/healthz` (not `/`, which a pod-IP Host would 404). `REAL_IP_FROM` is NPM's `10.0.0.11/32` with `externalTrafficPolicy: Local` on the Service (Tailscale clients also appear as 10.0.0.11: known, accepted).
 
-## Dental pre-visit (dental 0.1.0, switched off)
+## Dental pre-visit and online booking (dental 0.2.0, switched off)
 
 - Plugin `server/plugins/dental`, shipped in the server image with `dental.public.enabled=false` (public routes 404). The same `guest-web` container serves `nhakhoa.mathisterben.org` (env `DENTAL_HOST`; `HOTEL_HOST` for the hotel); nginx proxies only the dental public API on that host. Switch-on checklist: README "Dental pre-visit".
+- dental 0.2.0 adds the booking form at `nhakhoa.mathisterben.org/dat-lich` (requests, staff confirm/decline API; no nginx change). Off unless `DENTAL_PUBLIC_ENABLED` and `DENTAL_BOOKING_ENABLED` are both true. Checklist: README "Dental online booking".
 
 ## Desktop deployment (NOT k8s)
 
