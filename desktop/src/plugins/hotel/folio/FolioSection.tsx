@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTimeVn } from "@/lib/format/date";
 import { formatVnd } from "@/lib/format/currency";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { useFolio } from "../hooks";
 import type { FolioPaymentView } from "../types";
 import { ChargeDialog } from "./ChargeDialog";
@@ -29,7 +30,8 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
   const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null);
 
   if (!canRead) return null;
-  if (folio.error) {
+  // A failed background refresh keeps the loaded folio (and any open dialog) with a banner above it.
+  if (failedWithoutData(folio)) {
     return (
       <section className="grid gap-2">
         <h2 className="text-base font-semibold">{t("hotel.folio.title")}</h2>
@@ -57,6 +59,7 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
   return (
     <section className="grid gap-4">
       <h2 className="text-base font-semibold">{t("hotel.folio.title")}</h2>
+      <StaleDataNotice query={folio} />
 
       <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Total label={t("hotel.folio.roomCharge")} value={formatVnd(f.roomChargeGrossVnd)} />
@@ -114,7 +117,9 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
                         disabled={f.balanceGrossVnd - c.amountGrossVnd < 0}
                         title={f.balanceGrossVnd - c.amountGrossVnd < 0 ? t("hotel.folio.voidBlocked") : undefined}
                         aria-label={t("hotel.folio.voidChargeLabel", { name: c.description })}
-                        onClick={() => setVoidTarget({ kind: "charge", id: c.id })}
+                        onClick={() =>
+                          setVoidTarget({ kind: "charge", id: c.id, name: c.description, amountGrossVnd: c.amountGrossVnd })
+                        }
                       >
                         {t("hotel.folio.void")}
                       </Button>
@@ -170,7 +175,9 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
                         size="sm"
                         variant="ghost"
                         aria-label={t("hotel.folio.voidPaymentLabel", { name: paymentName(p) })}
-                        onClick={() => setVoidTarget({ kind: "payment", id: p.id })}
+                        onClick={() =>
+                          setVoidTarget({ kind: "payment", id: p.id, name: paymentName(p), amountGrossVnd: p.amountGrossVnd })
+                        }
                       >
                         {t("hotel.folio.void")}
                       </Button>

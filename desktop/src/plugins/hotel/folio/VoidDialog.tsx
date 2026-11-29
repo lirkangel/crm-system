@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formatVnd } from "@/lib/format/currency";
 import { ErrorNotice } from "../ErrorNotice";
 import { useVoidChargeMutation, useVoidPaymentMutation } from "../hooks";
 import { serverFieldOf } from "./fieldError";
@@ -21,6 +22,9 @@ import { serverFieldOf } from "./fieldError";
 export interface VoidTarget {
   kind: "charge" | "payment";
   id: string;
+  /** What the staff sees on the folio row (a charge's description, a payment's method and reference). */
+  name: string;
+  amountGrossVnd: number;
 }
 
 interface Props {
@@ -76,6 +80,9 @@ export function VoidDialog({ reservationId, target, onClose }: Props) {
           <DialogTitle>{t("hotel.folio.voidTitle")}</DialogTitle>
           <DialogDescription>{t("hotel.folio.voidBody")}</DialogDescription>
         </DialogHeader>
+        <p className="text-sm font-medium" data-testid="void-line">
+          {t("hotel.folio.voidLine", { name: target.name, amount: formatVnd(target.amountGrossVnd) })}
+        </p>
         <form onSubmit={submit} className="grid gap-3" noValidate>
           {error != null && !serverField && <ErrorNotice error={error} />}
           <div className="grid gap-1">

@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -29,6 +29,7 @@ import { useCurrentUser } from "@/auth/useCurrentUser";
 import i18n from "@/i18n";
 import * as hotel from "../api";
 import type { PreArrivalGuestView, ReservationView, StayGuestView } from "../types";
+import { hotelPlugin } from "../index";
 import { ReservationPage } from "./ReservationPage";
 
 const RES: ReservationView = {
@@ -100,8 +101,12 @@ function user(permissions: string[]) {
 }
 
 function renderPage() {
+  return renderPageWithClient().view;
+}
+
+function renderPageWithClient() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const view = render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={["/hotel/reservations/r1"]}>
@@ -112,6 +117,7 @@ function renderPage() {
       </QueryClientProvider>
     </I18nextProvider>,
   );
+  return { view, qc };
 }
 
 describe("ReservationPage", () => {
@@ -234,7 +240,7 @@ describe("ReservationPage", () => {
   });
 
   it("undo_check_in_confirms_first", async () => {
-    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN", checkedInAt: new Date().toISOString() });
     vi.mocked(hotel.undoCheckIn).mockResolvedValue(RES);
     const u = userEvent.setup();
     renderPage();
@@ -247,7 +253,7 @@ describe("ReservationPage", () => {
   });
 
   it("undo_check_in_shows_server_refusal", async () => {
-    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN", checkedInAt: new Date().toISOString() });
     vi.mocked(hotel.undoCheckIn).mockRejectedValue(
       new ApiError(409, "HOTEL_INVALID_STATE", "x", null, "Check-in can only be undone on the day it happened"),
     );
@@ -257,6 +263,50 @@ describe("ReservationPage", () => {
     const dialog = await screen.findByRole("dialog");
     await u.click(within(dialog).getByRole("button", { name: "Hoàn tác nhận phòng" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Trạng thái hiện tại của đặt phòng không cho phép thao tác này");
+  });
+
+  it("undo_check_in_hidden_after_the_check_in_business_day", async () => {
+    const yesterday = new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString();
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN", checkedInAt: yesterday });
+    renderPage();
+    await screen.findByText("Đang ở");
+    expect(screen.queryByRole("button", { name: "Hoàn tác nhận phòng" })).not.toBeInTheDocument();
+  });
+
+  it("undo_check_in_refusal_reloads_the_reservation", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN", checkedInAt: new Date().toISOString() });
+    vi.mocked(hotel.undoCheckIn).mockRejectedValue(new ApiError(409, "HOTEL_INVALID_STATE", "x"));
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Hoàn tác nhận phòng" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(hotel.getReservation).toHaveBeenCalledTimes(1);
+    await u.click(within(dialog).getByRole("button", { name: "Hoàn tác nhận phòng" }));
+    await within(dialog).findByRole("alert");
+    await waitFor(() => expect(hotel.getReservation).toHaveBeenCalledTimes(2));
+  });
+
+  it("failed_refresh_keeps_the_page_and_an_open_dialog", async () => {
+    const u = userEvent.setup();
+    const { qc } = renderPageWithClient();
+    await u.click(await screen.findByRole("button", { name: "Nhận phòng" }));
+    const dialog = await screen.findByRole("dialog");
+    await u.type(within(dialog).getAllByLabelText("Họ và tên")[0]!, "Tran Thi B");
+
+    vi.mocked(hotel.getReservation).mockRejectedValue(new TypeError("Failed to fetch"));
+    await act(() => qc.refetchQueries({ queryKey: ["hotel", "reservation", "r1"], exact: true }));
+
+    expect(await screen.findByText(/Không làm mới được dữ liệu/)).toBeInTheDocument();
+    // The modal hides the page from the accessibility tree; it is still rendered behind it.
+    expect(screen.getByRole("heading", { name: /RSV-001/, hidden: true })).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getAllByLabelText("Họ và tên")[0]).toHaveValue("Tran Thi B");
+  });
+
+  it("pre_arrival_submissions_are_not_fetched_once_checked_in", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    renderPage();
+    await screen.findByText("Đang ở");
+    expect(hotel.listPreArrivalGuests).not.toHaveBeenCalled();
   });
 
   it("undo_check_in_hidden_without_permission", async () => {
@@ -291,6 +341,53 @@ describe("ReservationPage", () => {
     renderPage();
     await screen.findByText("Nguyen Van A");
     expect(screen.queryByRole("button", { name: "Hủy đặt phòng" })).not.toBeInTheDocument();
+  });
+
+  it("cancel_refused_as_already_cancelled_reloads_the_reservation", async () => {
+    vi.mocked(hotel.cancelReservation).mockRejectedValue(new ApiError(409, "HOTEL_ALREADY_CANCELLED", "x"));
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Hủy đặt phòng" }));
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CANCELLED", cancelledAt: "2026-11-29T01:00:00Z" });
+    const dialog = await screen.findByRole("dialog");
+    await u.click(within(dialog).getByRole("button", { name: "Hủy đặt phòng" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Đặt phòng này đã được hủy.");
+    await waitFor(() => expect(hotel.getReservation).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Đã hủy", { selector: "span, div" })).toBeInTheDocument();
+  });
+
+  it("a_new_reservation_id_starts_a_fresh_page", async () => {
+    const route = hotelPlugin.routes.find((r) => r.path === "/hotel/reservations/:id")!;
+    vi.mocked(hotel.getReservation).mockImplementation(async (_api, id) => ({ ...RES, id, code: id === "r2" ? "RSV-002" : "RSV-001" }));
+    const u = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function GoNext() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate("/hotel/reservations/r2")}>
+          next
+        </button>
+      );
+    }
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={["/hotel/reservations/r1"]}>
+            <GoNext />
+            <Routes>
+              <Route path={route.path} element={route.element} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+    await u.click(await screen.findByRole("button", { name: "Hủy đặt phòng" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    // e.g. a notification link while a dialog is open: the dialog belongs to r1 and must not follow to r2.
+    fireEvent.click(screen.getByRole("button", { name: "next", hidden: true }));
+    expect(await screen.findByRole("heading", { name: /RSV-002/ })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("read_only_user_sees_no_write_buttons", async () => {

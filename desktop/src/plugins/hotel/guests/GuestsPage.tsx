@@ -23,7 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { useCreateGuestMutation, useGuests } from "../hooks";
 import type { GuestRequest } from "../types";
 import { GuestForm, type GuestFormErrors } from "./GuestForm";
@@ -60,7 +61,8 @@ export function GuestsPage() {
         onChange={(e) => setText(e.target.value)}
         className="max-w-sm"
       />
-      {guests.error ? (
+      <StaleDataNotice query={guests} />
+      {failedWithoutData(guests) ? (
         <ErrorNotice error={guests.error} onReload={() => void guests.refetch()} />
       ) : guests.isLoading ? (
         <div role="status" className="text-muted-foreground text-sm">{t("common.loading")}</div>

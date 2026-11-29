@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ vi.mock("../api", async (importOriginal) => ({
   checkIn: vi.fn(),
   uploadIdScan: vi.fn(),
   listRooms: vi.fn(),
+  listRoomTypes: vi.fn(),
   getReservation: vi.fn(),
 }));
 
@@ -72,6 +73,16 @@ const ROOMS = [
   { id: "rm4", number: "201", roomTypeId: "t2", floor: 2, inService: true, version: 1 },
 ];
 
+const ROOM_TYPE = {
+  id: "t1",
+  code: "DLX",
+  nameI18n: { vi: "Phòng đôi" },
+  maxGuests: 3,
+  nightlyRateGrossVnd: 1000000,
+  active: true,
+  version: 1,
+};
+
 function user(permissions: string[]) {
   vi.mocked(useCurrentUser).mockReturnValue({
     currentUser: { id: "u", username: "u", roles: [], permissions },
@@ -111,6 +122,7 @@ describe("CheckInDialog", () => {
     vi.clearAllMocks();
     await i18n.changeLanguage("vi");
     vi.mocked(hotel.listRooms).mockResolvedValue(ROOMS);
+    vi.mocked(hotel.listRoomTypes).mockResolvedValue([ROOM_TYPE]);
     user(["hotel.stays.checkin", "hotel.rooms.read"]);
   });
 
@@ -366,4 +378,125 @@ describe("CheckInDialog", () => {
     renderDialog();
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
+
+  it("guests_can_be_added_up_to_capacity_and_removed_down_to_one", async () => {
+    vi.mocked(hotel.checkIn).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    const u = userEvent.setup();
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 2" });
+
+    await u.click(await screen.findByRole("button", { name: "Thêm khách" }));
+    expect(block(3)).toBeInTheDocument();
+    expect(screen.getByText("Đặt cho 2 người lớn, nhận phòng 3 người.")).toBeInTheDocument();
+    // The room type takes 3: no fourth.
+    expect(screen.queryByRole("button", { name: "Thêm khách" })).not.toBeInTheDocument();
+
+    await u.click(screen.getByRole("button", { name: "Bớt khách 3" }));
+    await u.click(screen.getByRole("button", { name: "Bớt khách 2" }));
+    expect(screen.queryByRole("group", { name: "Khách 2" })).not.toBeInTheDocument();
+    // The last guest can't be removed.
+    expect(screen.queryByRole("button", { name: /Bớt khách/ })).not.toBeInTheDocument();
+
+    await fillBlock(u, 1, "A1", "Only One");
+    await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
+    await waitFor(() => expect(hotel.checkIn).toHaveBeenCalled());
+    expect(vi.mocked(hotel.checkIn).mock.calls[0]![2].adults.map((a) => a.fullName)).toEqual(["Only One"]);
+  });
+
+  it("removing_a_guest_keeps_the_others_data", async () => {
+    const u = userEvent.setup();
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 2" });
+    await fillBlock(u, 1, "A1", "One");
+    await fillBlock(u, 2, "A2", "Two");
+    await u.click(screen.getByRole("button", { name: "Bớt khách 1" }));
+    expect(within(block(1)).getByLabelText("Họ và tên")).toHaveValue("Two");
+    expect(screen.queryByRole("group", { name: "Khách 2" })).not.toBeInTheDocument();
+  });
+
+  it("without_room_types_guests_can_still_be_added", async () => {
+    user(["hotel.stays.checkin"]);
+    const u = userEvent.setup();
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 2" });
+    expect(hotel.listRoomTypes).not.toHaveBeenCalled();
+    await u.click(screen.getByRole("button", { name: "Thêm khách" }));
+    await u.click(screen.getByRole("button", { name: "Thêm khách" }));
+    expect(block(4)).toBeInTheDocument();
+  });
+
+  it("clearing_a_submission_clears_what_it_filled", async () => {
+    const u = userEvent.setup();
+    renderDialog({ submissions: [PA] });
+    await screen.findByRole("group", { name: "Khách 1" });
+    const pick = within(block(1)).getByLabelText("Điền từ thông tin khách gửi");
+    await u.selectOptions(pick, "pa1");
+    expect(within(block(1)).getByLabelText("Họ và tên")).toHaveValue("Le Van C");
+    expect(within(block(1)).getByText("Đã đính kèm ảnh giấy tờ")).toBeInTheDocument();
+
+    await u.selectOptions(pick, "");
+    expect(within(block(1)).getByLabelText("Họ và tên")).toHaveValue("");
+    expect(within(block(1)).getByLabelText("Số giấy tờ")).toHaveValue("");
+    expect(within(block(1)).queryByText("Đã đính kèm ảnh giấy tờ")).not.toBeInTheDocument();
+  });
+
+  it("escape_with_typed_data_asks_before_discarding", async () => {
+    const u = userEvent.setup();
+    const { onDone } = renderDialog();
+    await screen.findByRole("group", { name: "Khách 1" });
+    await u.type(within(block(1)).getByLabelText("Họ và tên"), "Typed");
+
+    await u.keyboard("{Escape}");
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByText("Thông tin giấy tờ đã nhập sẽ bị mất. Đóng mà không nhận phòng?")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Tiếp tục nhập" }));
+    expect(within(block(1)).getByLabelText("Họ và tên")).toHaveValue("Typed");
+
+    await u.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(onDone).not.toHaveBeenCalled();
+    await u.click(screen.getByRole("button", { name: "Bỏ thông tin và đóng" }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("escape_on_an_empty_form_closes_at_once", async () => {
+    const u = userEvent.setup();
+    const { onDone } = renderDialog();
+    await screen.findByRole("group", { name: "Khách 1" });
+    await u.keyboard("{Escape}");
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("a_click_outside_does_not_close", async () => {
+    const { onDone } = renderDialog();
+    await screen.findByRole("group", { name: "Khách 1" });
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("stale_status_refusal_reloads_the_reservation", async () => {
+    vi.mocked(hotel.checkIn).mockRejectedValue(new ApiError(409, "HOTEL_INVALID_STATE", "x"));
+    const u = userEvent.setup();
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 2" });
+    const invalidate = vi.spyOn(lastClient, "invalidateQueries");
+    await fillBlock(u, 1, "A1", "One");
+    await fillBlock(u, 2, "A2", "Two");
+    await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Trạng thái hiện tại của đặt phòng");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["hotel", "reservation", "r1"] });
+  });
+
+  it("an_oversized_scan_is_refused_before_upload", async () => {
+    const u = userEvent.setup();
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 1" });
+    const big = new File(["x"], "cccd.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 10 * 1024 * 1024 + 1 });
+    await u.upload(within(block(1)).getByLabelText("Quét ảnh CCCD"), big);
+    expect(await within(block(1)).findByRole("alert")).toHaveTextContent("Tệp quá lớn. Ảnh phải nhỏ hơn 10 MB.");
+    expect(hotel.uploadIdScan).not.toHaveBeenCalled();
+  });
 });
+

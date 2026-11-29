@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ErrorNotice } from "../ErrorNotice";
-import { useUndoCheckInMutation } from "../hooks";
+import { useUndoCheckInMutation, useReloadOnStaleStatus } from "../hooks";
 import type { ReservationView } from "../types";
 
 interface Props {
@@ -37,6 +37,7 @@ function UndoBody({ reservation, onOpenChange }: Omit<Props, "open">) {
   const { t } = useTranslation();
   const undo = useUndoCheckInMutation();
   const [error, setError] = useState<unknown>(null);
+  const reloadOnStaleStatus = useReloadOnStaleStatus();
 
   const confirm = async () => {
     setError(null);
@@ -46,6 +47,7 @@ function UndoBody({ reservation, onOpenChange }: Omit<Props, "open">) {
       onOpenChange(false);
     } catch (err) {
       setError(err);
+      reloadOnStaleStatus(reservation.id, err);
     }
   };
 

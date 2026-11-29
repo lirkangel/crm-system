@@ -7,7 +7,8 @@ import { useCurrentUser } from "@/auth/useCurrentUser";
 import { Button } from "@/components/ui/button";
 import { formatDateTimeVn } from "@/lib/format/date";
 import { preArrivalScanPath } from "../api";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import {
   useCreateGuestLinkMutation,
   useGuestLink,
@@ -77,7 +78,8 @@ export function OnlineCheckinSection({ reservationId, onUseForCheckin }: Props) 
         {t("hotel.detail.online.title")}
       </h2>
 
-      {link.error ? (
+      <StaleDataNotice query={link} />
+      {failedWithoutData(link) ? (
         <ErrorNotice error={link.error} onReload={() => void link.refetch()} />
       ) : link.isLoading ? (
         <div role="status" className="text-muted-foreground text-sm">
@@ -147,7 +149,8 @@ export function OnlineCheckinSection({ reservationId, onUseForCheckin }: Props) 
       {canReadSubmissions && (
         <div className="grid gap-2">
           <h3 className="text-sm font-medium">{t("hotel.detail.online.preArrival")}</h3>
-          {submissions.error ? (
+          <StaleDataNotice query={submissions} />
+          {failedWithoutData(submissions) ? (
             <ErrorNotice error={submissions.error} onReload={() => void submissions.refetch()} />
           ) : submissions.isLoading ? (
             <div role="status" className="text-muted-foreground text-sm">

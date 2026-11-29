@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ApiError } from "@/api/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -8,7 +9,18 @@ import { ErrorNotice } from "../ErrorNotice";
 import { useUploadIdScanMutation } from "../hooks";
 import { Button } from "@/components/ui/button";
 import type { PreArrivalGuestView } from "../types";
-import { ID_TYPES, identityFrom, mergeScan, type IdentityErrors, type IdentityField, type IdentityForm } from "./identity";
+import {
+  emptyIdentity,
+  ID_TYPES,
+  identityFrom,
+  mergeScan,
+  type IdentityErrors,
+  type IdentityField,
+  type IdentityForm,
+} from "./identity";
+
+/** The server's limit on a CCCD scan (IdScanService.MAX_BYTES and spring.servlet.multipart.max-file-size). */
+export const MAX_SCAN_BYTES = 10 * 1024 * 1024;
 
 interface FieldsProps {
   /** Prefix of the input ids, unique per form on the page. */
@@ -81,10 +93,21 @@ interface BlockProps {
   submissions: PreArrivalGuestView[];
   /** Tells the dialog a scan upload is running. */
   onBusy: (busy: boolean) => void;
+  /** Removes this guest from the check-in; absent when the block can't be removed (the last one, or uploading). */
+  onRemove?: () => void;
 }
 
 /** One adult's identity record: a CCCD photo to read the fields from, then the fields themselves. */
-export function IdentityBlock({ reservationId, index, value, onChange, errors, submissions, onBusy }: BlockProps) {
+export function IdentityBlock({
+  reservationId,
+  index,
+  value,
+  onChange,
+  errors,
+  submissions,
+  onBusy,
+  onRemove,
+}: BlockProps) {
   const { t } = useTranslation();
   const upload = useUploadIdScanMutation();
   const [uploadError, setUploadError] = useState<unknown>(null);
@@ -93,6 +116,11 @@ export function IdentityBlock({ reservationId, index, value, onChange, errors, s
   const scan = async (file: File | undefined) => {
     if (!file) return;
     setUploadError(null);
+    if (file.size > MAX_SCAN_BYTES) {
+      // Refused before sending: the same message the server's 413 would bring.
+      setUploadError(new ApiError(413, "PAYLOAD_TOO_LARGE", "Upload is too large"));
+      return;
+    }
     onBusy(true);
     try {
       const result = await upload.mutateAsync({ reservationId, file });
@@ -107,6 +135,19 @@ export function IdentityBlock({ reservationId, index, value, onChange, errors, s
   return (
     <fieldset className="grid gap-3 rounded-md border p-3">
       <legend className="px-1 text-sm font-medium">{t("hotel.checkIn.guest", { n: index + 1 })}</legend>
+      {onRemove && (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label={t("hotel.checkIn.removeGuestLabel", { n: index + 1 })}
+            onClick={onRemove}
+          >
+            {t("hotel.checkIn.removeGuest")}
+          </Button>
+        </div>
+      )}
       {submissions.length > 0 && (
         <div className="grid gap-1">
           <Label htmlFor={`${prefix}-submission`}>{t("hotel.checkIn.fromSubmission")}</Label>
@@ -115,10 +156,11 @@ export function IdentityBlock({ reservationId, index, value, onChange, errors, s
             value={value.submissionId ?? ""}
             onChange={(e) => {
               const picked = submissions.find((s) => s.id === e.target.value);
+              // Clearing the choice clears what it filled in, or the submission would be offered (and used) twice.
               onChange((v) =>
                 picked
-                  ? { form: identityFrom(picked), scanId: picked.idScanId, submissionId: picked.id }
-                  : { ...v, submissionId: null },
+                  ? { ...v, form: identityFrom(picked), scanId: picked.idScanId, submissionId: picked.id }
+                  : { ...v, form: emptyIdentity(), scanId: null, submissionId: null },
               );
             }}
           >

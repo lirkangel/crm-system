@@ -63,7 +63,7 @@ function renderPage() {
 describe("ReservationsPage", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-29T18:00:00Z") });
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T02:00:00Z") }); // HCM: 09:00 on 30/11
     await i18n.changeLanguage("vi");
     vi.mocked(useCurrentUser).mockReturnValue({
       currentUser: { id: "u", username: "u", roles: [], permissions: ["hotel.reservations.read"] },
@@ -79,7 +79,7 @@ describe("ReservationsPage", () => {
     renderPage();
     await screen.findByText("RSV-001");
     expect(screen.getByText("Đã hủy")).toBeInTheDocument();
-    // Defaults: today (Ho Chi Minh) through 30 days later.
+    // Defaults: today (the Ho Chi Minh business date) through 30 days later.
     expect(hotel.listReservations).toHaveBeenCalledWith({ marker: "api" }, "2026-11-30", "2026-12-30");
 
     fireEvent.change(screen.getByLabelText("Từ ngày"), { target: { value: "2026-12-01" } });
@@ -90,6 +90,13 @@ describe("ReservationsPage", () => {
     await waitFor(() =>
       expect(hotel.listReservations).toHaveBeenCalledWith({ marker: "api" }, "2026-12-01", "2026-12-10"),
     );
+  });
+
+  it("defaults_start_on_the_business_date_before_the_cutoff", async () => {
+    vi.setSystemTime(new Date("2026-11-29T18:00:00Z")); // 01:00 in Ho Chi Minh on 30/11
+    renderPage();
+    await screen.findByText("RSV-001");
+    expect(hotel.listReservations).toHaveBeenCalledWith({ marker: "api" }, "2026-11-29", "2026-12-29");
   });
 
   it("reservation_row_opens_reservation", async () => {

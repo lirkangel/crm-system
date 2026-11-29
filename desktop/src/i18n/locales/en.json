@@ -14,7 +14,8 @@
     "reload": "Reload",
     "cancel": "Cancel",
     "save": "Save",
-    "edit": "Edit"
+    "edit": "Edit",
+    "staleData": "Couldn't refresh: {{reason}} Showing the data loaded earlier."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -78,6 +79,7 @@
     "network": "Cannot reach the server. Check the connection and try again.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "unknown": "Something went wrong. Please try again.",
+    "server": "The server is having trouble. Please try again in a moment.",
     "codes": {
       "HOTEL_INVALID_STAY": "Invalid stay dates: check-out must be after check-in and the stay length must be in range.",
       "HOTEL_TOO_MANY_GUESTS": "The number of adults exceeds the room type's capacity.",
@@ -103,7 +105,11 @@
       "HOTEL_SCAN_MISMATCH": "The scan does not match the identity record it is linked to.",
       "HOTEL_SCAN_LIMIT": "The reservation already holds the maximum number of scans.",
       "HOTEL_SCAN_BUSY": "The system is busy reading QR codes. Try again shortly.",
-      "HOTEL_CHECKIN_CLOSED": "Online check-in is closed: the link expired or the reservation is no longer confirmed."
+      "HOTEL_CHECKIN_CLOSED": "Online check-in is closed: the link expired or the reservation is no longer confirmed.",
+      "VALIDATION_ERROR": "Some of the data sent is invalid. Check the fields and try again.",
+      "BAD_REQUEST": "The request is invalid. Check the details and try again.",
+      "PAYLOAD_TOO_LARGE": "The file is too large. Photos must be under 10 MB.",
+      "INTERNAL_ERROR": "The server hit an error. Please try again in a moment."
     }
   },
   "hotel": {
@@ -321,7 +327,14 @@
       "undoKeep": "Keep check-in",
       "undone": "Check-in undone",
       "fromSubmission": "Fill from online submission",
-      "removePhoto": "Remove photo"
+      "removePhoto": "Remove photo",
+      "addGuest": "Add guest",
+      "removeGuest": "Remove guest",
+      "removeGuestLabel": "Remove guest {{n}}",
+      "guestCount": "Adults booked: {{booked}}; checking in: {{count}}.",
+      "discardQuestion": "The identity details entered will be lost. Close without checking in?",
+      "keepEditing": "Keep editing",
+      "discard": "Discard and close"
     },
     "folio": {
       "title": "Folio",
@@ -365,7 +378,8 @@
         "BANK_TRANSFER": "Bank transfer",
         "OTA": "OTA"
       },
-      "voidBlocked": "This charge cannot be voided because payments would exceed the amount due. Void a payment first."
+      "voidBlocked": "This charge cannot be voided because payments would exceed the amount due. Void a payment first.",
+      "voidLine": "Line: {{name}} · {{amount}}"
     },
     "checkout": {
       "open": "Check out",

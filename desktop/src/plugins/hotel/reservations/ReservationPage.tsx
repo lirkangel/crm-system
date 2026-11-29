@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button";
 import { formatDateTimeVn } from "@/lib/format/date";
 import { formatVnd } from "@/lib/format/currency";
 import { StatusBadge } from "../components/StatusBadge";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { usePreArrivalGuests, useReservation } from "../hooks";
-import { displayDate } from "../today";
+import { displayDate, hotelBusinessDate, useHotelBusinessToday } from "../today";
 import { CancelDialog } from "./CancelDialog";
 import { FolioSection } from "../folio/FolioSection";
 import { CheckInDialog } from "./CheckInDialog";
@@ -41,9 +42,13 @@ export function ReservationPage() {
   // The online submission picked with "Use for check-in": the dialog starts with it in the first empty block.
   const [initialSubmission, setInitialSubmission] = useState<string | undefined>();
   const canReadSubmissions = hasPermission(currentUser, "hotel.stays.read");
-  const submissions = usePreArrivalGuests(id, canReadSubmissions);
+  // Online submissions only matter (and are only offered) before check-in.
+  const submissions = usePreArrivalGuests(id, canReadSubmissions && reservation.data?.status === "CONFIRMED");
+  const businessToday = useHotelBusinessToday();
 
-  if (reservation.error instanceof ApiError && reservation.error.status === 404) {
+  // A failed background refresh keeps the loaded page (and any open dialog) with a banner; only a first load
+  // that fails replaces the page.
+  if (failedWithoutData(reservation) && reservation.error instanceof ApiError && reservation.error.status === 404) {
     return (
       <div className="grid gap-4 p-6">
         <p role="alert">{t("hotel.detail.notFound")}</p>
@@ -53,7 +58,7 @@ export function ReservationPage() {
       </div>
     );
   }
-  if (reservation.error) {
+  if (failedWithoutData(reservation)) {
     return (
       <div className="grid gap-4 p-6">
         <ErrorNotice error={reservation.error} onReload={() => void reservation.refetch()} />
@@ -73,7 +78,9 @@ export function ReservationPage() {
   const showStayGuests = can("hotel.stays.read") && (r.status === "CHECKED_IN" || r.status === "CHECKED_OUT");
   const showOnline = r.status === "CONFIRMED";
   const canCheckIn = r.status === "CONFIRMED" && can("hotel.stays.checkin");
-  const canUndoCheckIn = r.status === "CHECKED_IN" && can("hotel.stays.checkin");
+  // The server undoes a check-in only on its business day; past that the button would only earn a refusal.
+  const checkedInToday = !!r.checkedInAt && hotelBusinessDate(new Date(r.checkedInAt)) === businessToday;
+  const canUndoCheckIn = r.status === "CHECKED_IN" && can("hotel.stays.checkin") && checkedInToday;
   const canCancel = r.status === "CONFIRMED" && can("hotel.reservations.cancel");
 
   return (
@@ -81,6 +88,7 @@ export function ReservationPage() {
       <Link to="/hotel/reservations" className="text-muted-foreground text-sm hover:underline">
         {t("hotel.detail.back")}
       </Link>
+      <StaleDataNotice query={reservation} />
 
       <header className="grid gap-3">
         <div className="flex flex-wrap items-center gap-3">

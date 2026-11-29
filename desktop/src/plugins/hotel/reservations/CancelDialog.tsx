@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ErrorNotice } from "../ErrorNotice";
-import { useCancelReservationMutation } from "../hooks";
+import { useCancelReservationMutation, useReloadOnStaleStatus } from "../hooks";
 import type { ReservationView } from "../types";
 
 interface Props {
@@ -34,6 +34,7 @@ function CancelBody({ reservation, onOpenChange }: Omit<Props, "open">) {
   const { t } = useTranslation();
   const cancel = useCancelReservationMutation();
   const [error, setError] = useState<unknown>(null);
+  const reloadOnStaleStatus = useReloadOnStaleStatus();
 
   const confirm = async () => {
     setError(null);
@@ -43,6 +44,7 @@ function CancelBody({ reservation, onOpenChange }: Omit<Props, "open">) {
       onOpenChange(false);
     } catch (err) {
       setError(err);
+      reloadOnStaleStatus(reservation.id, err);
     }
   };
 

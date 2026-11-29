@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -10,11 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatVnd } from "@/lib/format/currency";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { GuestForm, type GuestFormErrors } from "../guests/GuestForm";
 import { useAvailability, useCreateReservationMutation, useGuests } from "../hooks";
 import { roomTypeName } from "../rooms/roomTypeName";
-import { addDays, displayDate, hotelToday } from "../today";
+import { addDays, displayDate, hotelBusinessToday } from "../today";
 import type {
   AvailabilityQuery,
   BookingSource,
@@ -53,8 +54,9 @@ export function NewReservationPage() {
 
   const [step, setStep] = useState<Step>(1);
   // Step 1
-  const [checkIn, setCheckIn] = useState(() => hotelToday());
-  const [checkOut, setCheckOut] = useState(() => addDays(hotelToday(), 1));
+  // A walk-in at 01:00 books the night that is still running: the business date (06:00 cutoff), as the server sees it.
+  const [checkIn, setCheckIn] = useState(() => hotelBusinessToday());
+  const [checkOut, setCheckOut] = useState(() => addDays(hotelBusinessToday(), 1));
   const [adults, setAdults] = useState("1");
   const [dateError, setDateError] = useState<string | null>(null);
   const [query, setQuery] = useState<AvailabilityQuery | null>(null);
@@ -75,6 +77,8 @@ export function NewReservationPage() {
   const [submitError, setSubmitError] = useState<unknown>(null);
 
   const availability = useAvailability(query);
+  // A double click lands twice before isPending re-renders the button disabled: this guard sees it at once.
+  const submitting = useRef(false);
 
   const searchDates = () => {
     const n = Number(adults);
@@ -108,7 +112,7 @@ export function NewReservationPage() {
   };
 
   const submit = async () => {
-    if (!query || !room) return;
+    if (!query || !room || submitting.current) return;
     if (source === "OTA" && !channel) {
       setChannelError(true);
       return;
@@ -134,6 +138,7 @@ export function NewReservationPage() {
           }
         : { guestId: guest?.id }),
     };
+    submitting.current = true;
     try {
       const created = await create.mutateAsync(body);
       navigate(`/hotel/reservations/${created.id}`);
@@ -153,6 +158,8 @@ export function NewReservationPage() {
         return;
       }
       setSubmitError(err);
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -201,7 +208,8 @@ export function NewReservationPage() {
       {step === 2 && (
         <div className="grid gap-3">
           {roomError != null && <ErrorNotice error={roomError} />}
-          {availability.error ? (
+          <StaleDataNotice query={availability} />
+          {failedWithoutData(availability) ? (
             <ErrorNotice error={availability.error} onReload={() => void availability.refetch()} />
           ) : availability.isLoading ? (
             <div role="status" className="text-muted-foreground text-sm">
@@ -370,7 +378,8 @@ function GuestPicker({ selected, onSelect }: { selected: GuestView | null; onSel
         onChange={(e) => setText(e.target.value)}
         className="max-w-sm"
       />
-      {guests.error ? (
+      <StaleDataNotice query={guests} />
+      {failedWithoutData(guests) ? (
         <ErrorNotice error={guests.error} onReload={() => void guests.refetch()} />
       ) : guests.isLoading ? (
         <div role="status" className="text-muted-foreground text-sm">

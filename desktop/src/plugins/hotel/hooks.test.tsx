@@ -12,6 +12,8 @@ vi.mock("./api", () => ({
   listDepartures: vi.fn(),
   getReservation: vi.fn(),
   createGuest: vi.fn(),
+  listStayGuests: vi.fn(),
+  listPreArrivalGuests: vi.fn(),
 }));
 
 import * as hotel from "./api";
@@ -20,6 +22,8 @@ import {
   useAddChargeMutation,
   useFrontDesk,
   useCreateGuestMutation,
+  usePreArrivalGuests,
+  useStayGuests,
 } from "./hooks";
 import { hotelKeys } from "./keys";
 
@@ -92,4 +96,20 @@ describe("hotel hooks", () => {
     expect(hotel.listDepartures).toHaveBeenCalledWith({ marker: "api" }, "2026-12-02");
     expect(hotel.listArrivals).not.toHaveBeenCalled();
   });
+
+  it("identity lists leave the cache as soon as nothing shows them", async () => {
+    vi.mocked(hotel.listStayGuests).mockResolvedValue([]);
+    vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([]);
+    const { qc, wrapper } = setup();
+    const { result, unmount } = renderHook(() => [useStayGuests("r1"), usePreArrivalGuests("r1")], { wrapper });
+    await waitFor(() => expect(result.current.every((q) => q.isSuccess)).toBe(true));
+    expect(qc.getQueryData(hotelKeys.stayGuests("r1"))).toEqual([]);
+
+    unmount();
+    await waitFor(() => {
+      expect(qc.getQueryCache().find({ queryKey: hotelKeys.stayGuests("r1") })).toBeUndefined();
+      expect(qc.getQueryCache().find({ queryKey: hotelKeys.preArrivalGuests("r1") })).toBeUndefined();
+    });
+  });
 });
+

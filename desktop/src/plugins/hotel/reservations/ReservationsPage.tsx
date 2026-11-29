@@ -3,17 +3,18 @@ import { useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
 import { ReservationTable } from "../components/ReservationRows";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { useReservations } from "../hooks";
-import { addDays, hotelToday } from "../today";
+import { addDays, hotelBusinessToday } from "../today";
 
 const DEFAULT_RANGE_DAYS = 30;
 
 export function ReservationsPage() {
   const { t } = useTranslation();
-  const today = hotelToday();
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(addDays(today, DEFAULT_RANGE_DAYS));
+  // Starts from the desk's business date (06:00 cutoff), like the front desk.
+  const [from, setFrom] = useState(() => hotelBusinessToday());
+  const [to, setTo] = useState(() => addDays(hotelBusinessToday(), DEFAULT_RANGE_DAYS));
   // The API needs both dates; wait until both are filled in and ordered.
   const valid = !!from && !!to && from <= to;
   const q = useReservations(from, to, valid);
@@ -33,18 +34,21 @@ export function ReservationsPage() {
       </div>
       {!valid ? (
         <p className="text-muted-foreground text-sm">{t("hotel.reservations.invalidRange")}</p>
-      ) : q.error ? (
+      ) : failedWithoutData(q) ? (
         <ErrorNotice error={q.error} onReload={() => void q.refetch()} />
       ) : q.isLoading ? (
         <div role="status" className="text-muted-foreground text-sm">
           {t("common.loading")}
         </div>
       ) : (
-        <ReservationTable
-          caption={t("hotel.reservations.title")}
-          rows={(q.data ?? []).map((reservation) => ({ reservation }))}
-          emptyText={t("hotel.reservations.empty")}
-        />
+        <>
+          <StaleDataNotice query={q} />
+          <ReservationTable
+            caption={t("hotel.reservations.title")}
+            rows={(q.data ?? []).map((reservation) => ({ reservation }))}
+            emptyText={t("hotel.reservations.empty")}
+          />
+        </>
       )}
     </div>
   );

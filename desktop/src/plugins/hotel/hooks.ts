@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { useApi } from "@/api/ApiProvider";
+import { ApiError } from "@/api/client";
 import * as hotel from "./api";
 import { hotelKeys } from "./keys";
 import type {
@@ -63,6 +64,8 @@ export function useStayGuests(id: string | undefined, enabled = true) {
     queryKey: hotelKeys.stayGuests(id ?? ""),
     queryFn: () => hotel.listStayGuests(api, id as string),
     enabled: !!id && enabled,
+    // Identity data: dropped from the cache as soon as no screen shows it.
+    gcTime: 0,
   });
 }
 
@@ -92,6 +95,8 @@ export function usePreArrivalGuests(id: string | undefined, enabled = true) {
     queryKey: hotelKeys.preArrivalGuests(id ?? ""),
     queryFn: () => hotel.listPreArrivalGuests(api, id as string),
     enabled: !!id && enabled,
+    // Identity data: dropped from the cache as soon as no screen shows it.
+    gcTime: 0,
   });
 }
 
@@ -113,9 +118,10 @@ export function useGuests(q = "") {
   });
 }
 
-export function useRoomTypes() {
+/** Pass `enabled: false` when the user lacks hotel.rooms.read. */
+export function useRoomTypes(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: hotelKeys.roomTypes(), queryFn: () => hotel.listRoomTypes(api) });
+  return useQuery({ queryKey: hotelKeys.roomTypes(), queryFn: () => hotel.listRoomTypes(api), enabled });
 }
 
 export function useRooms(enabled = true) {
@@ -135,6 +141,22 @@ function invalidateReservationState(qc: QueryClient, id: string): Promise<unknow
     qc.invalidateQueries({ queryKey: hotelKeys.reservationsAll() }),
     qc.invalidateQueries({ queryKey: hotelKeys.availabilityAll() }),
   ]);
+}
+
+/** Refusals meaning the reservation's status moved on elsewhere (another desk, another window). */
+const STALE_STATUS_CODES = ["HOTEL_INVALID_STATE", "HOTEL_ALREADY_CANCELLED"];
+
+/**
+ * Returns a handler for a refused status change (check-in, cancel, undo, check-out): when the refusal says the
+ * status moved on, the reservation and everything hanging off it is reloaded so the page shows the real state.
+ */
+export function useReloadOnStaleStatus() {
+  const qc = useQueryClient();
+  return (reservationId: string, err: unknown) => {
+    if (err instanceof ApiError && err.code !== null && STALE_STATUS_CODES.includes(err.code)) {
+      void invalidateReservationState(qc, reservationId);
+    }
+  };
 }
 
 interface ReservationVars {

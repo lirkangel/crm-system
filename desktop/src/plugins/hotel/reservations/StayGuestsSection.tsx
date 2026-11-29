@@ -13,7 +13,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { stayGuestScanPath } from "../api";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { useCorrectStayGuestMutation, useStayGuests } from "../hooks";
 import { displayDate } from "../today";
 import type { StayGuestView } from "../types";
@@ -47,7 +48,8 @@ export function StayGuestsSection({
       <h2 id="stay-guests-title" className="text-lg font-semibold">
         {t("hotel.detail.stayGuests.title")}
       </h2>
-      {guests.error ? (
+      <StaleDataNotice query={guests} />
+      {failedWithoutData(guests) ? (
         <ErrorNotice error={guests.error} onReload={() => void guests.refetch()} />
       ) : guests.isLoading ? (
         <div role="status" className="text-muted-foreground text-sm">

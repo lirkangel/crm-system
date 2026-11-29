@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -82,7 +82,8 @@ function renderPage() {
 describe("FrontDeskPage", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    // 18:00 UTC on 29 Nov is already 30 Nov in Ho Chi Minh City.
+    // 18:00 UTC on 29 Nov is 01:00 on 30 Nov in Ho Chi Minh City: before the 06:00 cutoff, so still the 29th's
+    // business day (the server's desk "today").
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-29T18:00:00Z") });
     await i18n.changeLanguage("vi");
     user(["hotel.reservations.read"]);
@@ -144,22 +145,67 @@ describe("FrontDeskPage", () => {
   it("date_change_refetches_with_date_param", async () => {
     renderPage();
     await screen.findByText("RSV-001");
-    // Today (in Ho Chi Minh, not UTC) is sent as no date at all.
+    // Today (the business date in Ho Chi Minh, not UTC nor the calendar date) is sent as no date at all.
     expect(hotel.listArrivals).toHaveBeenCalledWith({ marker: "api" }, undefined);
     const input = screen.getByLabelText("Ngày");
-    expect(input).toHaveValue("2026-11-30");
+    expect(input).toHaveValue("2026-11-29");
 
     fireEvent.change(input, { target: { value: "2026-12-05" } });
     await waitFor(() =>
       expect(hotel.listArrivals).toHaveBeenCalledWith({ marker: "api" }, "2026-12-05"),
     );
 
-    fireEvent.change(input, { target: { value: "2026-11-30" } });
+    fireEvent.change(input, { target: { value: "2026-11-29" } });
     // Back on today the date is dropped again (served from cache or refetched, never with a date).
     await waitFor(() => expect(screen.getByText("RSV-001")).toBeInTheDocument());
     for (const call of vi.mocked(hotel.listArrivals).mock.calls.slice(2)) {
       expect(call[1]).toBeUndefined();
     }
+  });
+
+  it("board_follows_the_business_date_past_the_cutoff_until_a_date_is_picked", async () => {
+    vi.useRealTimers();
+    // 05:59 in Ho Chi Minh on 30 Nov: still the 29th.
+    vi.useFakeTimers({
+      toFake: ["Date", "setInterval", "clearInterval"],
+      now: new Date("2026-11-29T22:59:00Z"),
+    });
+    renderPage();
+    await screen.findByText("RSV-001");
+    const input = screen.getByLabelText("Ngày");
+    expect(input).toHaveValue("2026-11-29");
+
+    // Two minutes later the cutoff has passed: the board moves to the 30th by itself.
+    act(() => vi.advanceTimersByTime(2 * 60_000));
+    expect(input).toHaveValue("2026-11-30");
+    expect(vi.mocked(hotel.listArrivals).mock.calls.every((call) => call[1] === undefined)).toBe(true);
+
+    // A picked date stays put.
+    fireEvent.change(input, { target: { value: "2026-12-05" } });
+    act(() => vi.advanceTimersByTime(24 * 60 * 60_000));
+    expect(input).toHaveValue("2026-12-05");
+  });
+
+  it("failed_refresh_keeps_the_rows_with_a_banner", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={["/hotel"]}>
+            <Routes>
+              <Route path="/hotel" element={<FrontDeskPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+    await screen.findByText("RSV-001");
+    vi.mocked(hotel.listArrivals).mockRejectedValue(new TypeError("Failed to fetch"));
+    await act(() => qc.refetchQueries());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không làm mới được dữ liệu");
+    expect(screen.getByText("RSV-001")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tải lại" })).toBeInTheDocument();
   });
 
   it("shows_error_with_reload", async () => {

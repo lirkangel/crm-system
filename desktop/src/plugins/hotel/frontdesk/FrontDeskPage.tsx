@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReservationTable, type ReservationRow } from "../components/ReservationRows";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { useFrontDesk } from "../hooks";
-import { hotelToday } from "../today";
+import { useHotelBusinessToday } from "../today";
 import type { FrontDeskKind } from "../types";
 
 const KINDS: { kind: FrontDeskKind; labelKey: string }[] = [
@@ -25,8 +26,9 @@ export function FrontDeskPage() {
   const { currentUser } = useCurrentUser();
   const canCreate = hasPermission(currentUser, "hotel.reservations.create");
   const [kind, setKind] = useState<FrontDeskKind>("arrivals");
-  const today = hotelToday();
-  const [picked, setPicked] = useState(today);
+  // The business date (06:00 cutoff), re-read every minute: until the staff picks a date, the board follows it.
+  const today = useHotelBusinessToday();
+  const [picked, setPicked] = useState("");
   const date = picked || today;
   // Sent only when it differs from today, so the server applies its own notion of "today".
   const dateParam = date === today ? undefined : date;
@@ -56,7 +58,7 @@ export function FrontDeskPage() {
               <Input
                 type="date"
                 value={date}
-                onChange={(e) => setPicked(e.target.value)}
+                onChange={(e) => setPicked(e.target.value === today ? "" : e.target.value)}
                 className="w-44"
               />
             </label>
@@ -83,7 +85,7 @@ function FrontDeskList({
 }) {
   const { t } = useTranslation();
   const q = useFrontDesk(kind, date);
-  if (q.error) return <ErrorNotice error={q.error} onReload={() => void q.refetch()} />;
+  if (failedWithoutData(q)) return <ErrorNotice error={q.error} onReload={() => void q.refetch()} />;
   if (q.isLoading) {
     return (
       <div role="status" className="text-muted-foreground text-sm">
@@ -100,5 +102,10 @@ function FrontDeskList({
     }
     return { reservation: e.reservation, flags };
   });
-  return <ReservationTable caption={caption} rows={rows} emptyText={t("hotel.frontDesk.empty")} />;
+  return (
+    <div className="grid gap-2">
+      <StaleDataNotice query={q} />
+      <ReservationTable caption={caption} rows={rows} emptyText={t("hotel.frontDesk.empty")} />
+    </div>
+  );
 }

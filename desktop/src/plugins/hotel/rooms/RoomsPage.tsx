@@ -14,7 +14,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatVnd } from "@/lib/format/currency";
-import { ErrorNotice } from "../ErrorNotice";
+import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
+import { failedWithoutData } from "../queryState";
 import { useRooms, useRoomTypes } from "../hooks";
 import type { RoomTypeView, RoomView } from "../types";
 import { RoomDialog } from "./RoomDialog";
@@ -47,7 +48,8 @@ export function RoomsPage() {
             </Button>
           )}
         </div>
-        {types.error ? (
+        <StaleDataNotice query={types} />
+        {failedWithoutData(types) ? (
           <ErrorNotice error={types.error} onReload={reload} />
         ) : types.isLoading ? (
           <div role="status" className="text-muted-foreground text-sm">{t("common.loading")}</div>
@@ -98,7 +100,8 @@ export function RoomsPage() {
             </Button>
           )}
         </div>
-        {rooms.error ? (
+        <StaleDataNotice query={rooms} />
+        {failedWithoutData(rooms) ? (
           <ErrorNotice error={rooms.error} onReload={reload} />
         ) : rooms.isLoading ? (
           <div role="status" className="text-muted-foreground text-sm">{t("common.loading")}</div>

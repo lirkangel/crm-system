@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -74,7 +74,7 @@ async function pickRoomAndGuest(u: ReturnType<typeof userEvent.setup>) {
 describe("NewReservationPage", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-29T18:00:00Z") }); // HCM: 30/11
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T02:00:00Z") }); // HCM: 09:00 on 30/11
     await i18n.changeLanguage("vi");
     vi.mocked(hotel.getAvailability).mockResolvedValue(AVAIL);
     vi.mocked(hotel.searchGuests).mockResolvedValue([
@@ -97,6 +97,14 @@ describe("NewReservationPage", () => {
     expect(hotel.getAvailability).not.toHaveBeenCalled();
   });
 
+  it("walk_in_after_midnight_defaults_to_the_running_business_night", async () => {
+    // 01:00 in Ho Chi Minh on 30/11: before the 06:00 cutoff, so the night of the 29th is still being sold.
+    vi.setSystemTime(new Date("2026-11-29T18:00:00Z"));
+    renderPage();
+    expect(screen.getByLabelText("Ngày nhận phòng")).toHaveValue("2026-11-29");
+    expect(screen.getByLabelText("Ngày trả phòng")).toHaveValue("2026-11-30");
+  });
+
   it("pick_room_then_existing_guest_creates_and_navigates", async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderPage();
@@ -110,6 +118,24 @@ describe("NewReservationPage", () => {
     const body = vi.mocked(hotel.createReservation).mock.calls[0]![1];
     expect(body).toMatchObject({ guestId: "g1", roomId: "r101", checkIn: "2026-11-30", adults: 1 });
     expect(body.newGuest).toBeUndefined();
+  });
+
+  it("a_double_click_on_create_books_once", async () => {
+    let finish: (v: typeof CREATED) => void = () => {};
+    vi.mocked(hotel.createReservation).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderPage();
+    await pickRoomAndGuest(u);
+    const create = screen.getByRole("button", { name: "Tạo đặt phòng" });
+    // Both clicks land before React re-renders the button disabled.
+    act(() => {
+      create.click();
+      create.click();
+    });
+    await waitFor(() => expect(hotel.createReservation).toHaveBeenCalledTimes(1));
+    act(() => finish(CREATED));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/hotel/reservations/res-9"));
+    expect(hotel.createReservation).toHaveBeenCalledTimes(1);
   });
 
   it("new_guest_inline_sends_newGuest_only", async () => {

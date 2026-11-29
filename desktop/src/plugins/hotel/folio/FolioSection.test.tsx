@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,8 +49,7 @@ function user(permissions: string[]) {
   });
 }
 
-function renderSection() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderSection(qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={qc}>
@@ -183,12 +182,30 @@ describe("FolioSection", () => {
     );
   });
 
+  it("failed_refresh_keeps_the_folio_and_an_open_dialog", async () => {
+    const u = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderSection(qc);
+    await u.click(await screen.findByRole("button", { name: "Hủy khoản phí Minibar" }));
+    const dialog = await screen.findByRole("dialog");
+    await u.type(within(dialog).getByLabelText("Lý do"), "khách trả lại");
+
+    vi.mocked(hotel.getFolio).mockRejectedValue(new TypeError("Failed to fetch"));
+    await act(() => qc.refetchQueries());
+
+    expect(await screen.findByText(/Không làm mới được dữ liệu/)).toBeInTheDocument();
+    expect(screen.getByTestId("folio-balance")).toHaveTextContent(/1\.650\.000/);
+    expect(within(screen.getByRole("dialog")).getByLabelText("Lý do")).toHaveValue("khách trả lại");
+  });
+
   it("void_requires_reason", async () => {
     const u = userEvent.setup();
     vi.mocked(hotel.voidCharge).mockResolvedValue(FOLIO);
     renderSection();
     await u.click(await screen.findByRole("button", { name: "Hủy khoản phí Minibar" }));
     const dialog = await screen.findByRole("dialog");
+    // The dialog says which line goes.
+    expect(within(dialog).getByTestId("void-line")).toHaveTextContent(/Khoản: Minibar · 150\.000\s?₫/);
     await u.click(within(dialog).getByRole("button", { name: "Hủy dòng này" }));
     expect(hotel.voidCharge).not.toHaveBeenCalled();
     expect(within(dialog).getByText("Nhập lý do")).toBeInTheDocument();
@@ -205,6 +222,7 @@ describe("FolioSection", () => {
     renderSection();
     await u.click(await screen.findByRole("button", { name: /Hủy thanh toán/ }));
     const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByTestId("void-line")).toHaveTextContent(/Tiền mặt SLIP-1 · 500\.000\s?₫/);
     await u.type(within(dialog).getByLabelText("Lý do"), "sai");
     await u.click(within(dialog).getByRole("button", { name: "Hủy dòng này" }));
     await waitFor(() =>

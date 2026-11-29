@@ -14,7 +14,8 @@
     "reload": "Tải lại",
     "cancel": "Hủy",
     "save": "Lưu",
-    "edit": "Sửa"
+    "edit": "Sửa",
+    "staleData": "Không làm mới được dữ liệu: {{reason}} Đang hiển thị dữ liệu đã tải trước đó."
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
@@ -78,6 +79,7 @@
     "network": "Không thể kết nối máy chủ. Hãy kiểm tra kết nối và thử lại.",
     "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
     "unknown": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "server": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau giây lát.",
     "codes": {
       "HOTEL_INVALID_STAY": "Ngày lưu trú không hợp lệ: ngày trả phải sau ngày nhận và thời gian lưu trú phải trong giới hạn.",
       "HOTEL_TOO_MANY_GUESTS": "Số người lớn vượt quá sức chứa của loại phòng.",
@@ -103,7 +105,11 @@
       "HOTEL_SCAN_MISMATCH": "Ảnh quét không khớp với hồ sơ giấy tờ đã liên kết.",
       "HOTEL_SCAN_LIMIT": "Đặt phòng đã đạt số ảnh quét tối đa.",
       "HOTEL_SCAN_BUSY": "Hệ thống đang bận đọc mã QR. Hãy thử lại sau giây lát.",
-      "HOTEL_CHECKIN_CLOSED": "Check-in trực tuyến đã đóng: liên kết đã hết hạn hoặc đặt phòng không còn ở trạng thái đã xác nhận."
+      "HOTEL_CHECKIN_CLOSED": "Check-in trực tuyến đã đóng: liên kết đã hết hạn hoặc đặt phòng không còn ở trạng thái đã xác nhận.",
+      "VALIDATION_ERROR": "Dữ liệu gửi lên không hợp lệ. Hãy kiểm tra lại các trường.",
+      "BAD_REQUEST": "Yêu cầu không hợp lệ. Hãy kiểm tra lại thông tin rồi thử lại.",
+      "PAYLOAD_TOO_LARGE": "Tệp quá lớn. Ảnh phải nhỏ hơn 10 MB.",
+      "INTERNAL_ERROR": "Máy chủ gặp lỗi. Vui lòng thử lại sau giây lát."
     }
   },
   "hotel": {
@@ -320,7 +326,14 @@
       "undoKeep": "Giữ nguyên",
       "undone": "Đã hoàn tác nhận phòng",
       "fromSubmission": "Điền từ thông tin khách gửi",
-      "removePhoto": "Bỏ ảnh"
+      "removePhoto": "Bỏ ảnh",
+      "addGuest": "Thêm khách",
+      "removeGuest": "Bớt khách",
+      "removeGuestLabel": "Bớt khách {{n}}",
+      "guestCount": "Đặt cho {{booked}} người lớn, nhận phòng {{count}} người.",
+      "discardQuestion": "Thông tin giấy tờ đã nhập sẽ bị mất. Đóng mà không nhận phòng?",
+      "keepEditing": "Tiếp tục nhập",
+      "discard": "Bỏ thông tin và đóng"
     },
     "folio": {
       "title": "Hóa đơn phòng",
@@ -364,7 +377,8 @@
         "BANK_TRANSFER": "Chuyển khoản",
         "OTA": "OTA"
       },
-      "voidBlocked": "Không thể hủy khoản phí này vì thanh toán sẽ vượt số tiền phải trả. Hãy hủy thanh toán trước."
+      "voidBlocked": "Không thể hủy khoản phí này vì thanh toán sẽ vượt số tiền phải trả. Hãy hủy thanh toán trước.",
+      "voidLine": "Khoản: {{name}} · {{amount}}"
     },
     "checkout": {
       "open": "Trả phòng",

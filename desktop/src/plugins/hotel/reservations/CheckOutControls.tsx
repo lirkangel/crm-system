@@ -19,7 +19,7 @@ import {
 import { formatVnd } from "@/lib/format/currency";
 import { ErrorNotice } from "../ErrorNotice";
 import { hotelKeys } from "../keys";
-import { useCheckOutMutation, useFolio, useUndoCheckOutMutation } from "../hooks";
+import { useCheckOutMutation, useFolio, useReloadOnStaleStatus, useUndoCheckOutMutation } from "../hooks";
 import type { ReservationView } from "../types";
 
 /**
@@ -97,6 +97,7 @@ function ConfirmDialog({
   const checkOut = useCheckOutMutation();
   const undo = useUndoCheckOutMutation();
   const qc = useQueryClient();
+  const reloadOnStaleStatus = useReloadOnStaleStatus();
   const [error, setError] = useState<unknown>(null);
   const busy = useRef(false);
   const pending = checkOut.isPending || undo.isPending;
@@ -116,6 +117,7 @@ function ConfirmDialog({
       if (err instanceof ApiError && err.code === "HOTEL_BALANCE_DUE") {
         void qc.invalidateQueries({ queryKey: hotelKeys.folio(reservation.id) });
       }
+      reloadOnStaleStatus(reservation.id, err);
     } finally {
       busy.current = false;
     }
