@@ -275,6 +275,24 @@
       "noPhoto": "No ID photo",
       "nights_one": "{{count}} night",
       "nights_other": "{{count}} nights"
+    },
+    "checkIn": {
+      "open": "Check in",
+      "title": "Check in",
+      "description": "Record each adult's identity for {{code}} (room {{room}}).",
+      "guest": "Guest {{n}}",
+      "scan": "Scan ID photo",
+      "scanning": "Reading the photo…",
+      "scanAttached": "ID photo attached",
+      "changeRoom": "Change room",
+      "keepRoom": "Keep room {{room}}",
+      "submit": "Check in",
+      "done": "Checked in",
+      "undo": "Undo check-in",
+      "undoTitle": "Undo this check-in?",
+      "undoBody": "Reservation {{code}} goes back to confirmed and its identity records are deleted. This only works on the day of check-in, before any extra charges.",
+      "undoKeep": "Keep check-in",
+      "undone": "Check-in undone"
     }
   }
 }

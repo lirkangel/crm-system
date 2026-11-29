@@ -274,6 +274,24 @@
       "invalidNationality": "Dùng hai chữ cái viết hoa, ví dụ VN",
       "addressRequired": "Công dân Việt Nam cần có địa chỉ",
       "noPhoto": "Không có ảnh giấy tờ"
+    },
+    "checkIn": {
+      "open": "Nhận phòng",
+      "title": "Nhận phòng",
+      "description": "Ghi nhận giấy tờ của từng khách người lớn cho {{code}} (phòng {{room}}).",
+      "guest": "Khách {{n}}",
+      "scan": "Quét ảnh CCCD",
+      "scanning": "Đang đọc ảnh…",
+      "scanAttached": "Đã đính kèm ảnh giấy tờ",
+      "changeRoom": "Đổi phòng",
+      "keepRoom": "Giữ phòng {{room}}",
+      "submit": "Nhận phòng",
+      "done": "Đã nhận phòng",
+      "undo": "Hoàn tác nhận phòng",
+      "undoTitle": "Hoàn tác lần nhận phòng này?",
+      "undoBody": "Đặt phòng {{code}} sẽ trở về trạng thái đã xác nhận và thông tin giấy tờ bị xóa. Chỉ làm được trong ngày nhận phòng, khi chưa có phụ phí.",
+      "undoKeep": "Giữ nguyên",
+      "undone": "Đã hoàn tác nhận phòng"
     }
   }
 }

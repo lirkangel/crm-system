@@ -14,8 +14,10 @@ import { useReservation } from "../hooks";
 import { displayDate } from "../today";
 import type { PreArrivalGuestView } from "../types";
 import { CancelDialog } from "./CancelDialog";
+import { CheckInDialog } from "./CheckInDialog";
 import { OnlineCheckinSection } from "./OnlineCheckinSection";
 import { StayGuestsSection } from "./StayGuestsSection";
+import { UndoCheckInDialog } from "./UndoCheckInDialog";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -33,7 +35,9 @@ export function ReservationPage() {
   const { currentUser } = useCurrentUser();
   const reservation = useReservation(id);
   const [cancelOpen, setCancelOpen] = useState(false);
-  // Submissions chosen with "Use for check-in"; Task 8's check-in dialog consumes them.
+  const [checkInOpen, setCheckInOpen] = useState(false);
+  const [undoOpen, setUndoOpen] = useState(false);
+  // Submissions chosen with "Use for check-in"; the check-in dialog starts from them.
   const [chosenPreArrival, setChosenPreArrival] = useState<PreArrivalGuestView[]>([]);
 
   if (reservation.error instanceof ApiError && reservation.error.status === 404) {
@@ -65,6 +69,8 @@ export function ReservationPage() {
   const can = (permission: string) => hasPermission(currentUser, permission);
   const showStayGuests = can("hotel.stays.read") && (r.status === "CHECKED_IN" || r.status === "CHECKED_OUT");
   const showOnline = r.status === "CONFIRMED";
+  const canCheckIn = r.status === "CONFIRMED" && can("hotel.stays.checkin");
+  const canUndoCheckIn = r.status === "CHECKED_IN" && can("hotel.stays.checkin");
   const canCancel = r.status === "CONFIRMED" && can("hotel.reservations.cancel");
 
   return (
@@ -106,7 +112,16 @@ export function ReservationPage() {
       </header>
 
       <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={r.code}>
-        {/* Task 8: Check-in button + dialog (CONFIRMED), Undo check-in (CHECKED_IN). */}
+        {canCheckIn && (
+          <Button type="button" onClick={() => setCheckInOpen(true)}>
+            {t("hotel.checkIn.open")}
+          </Button>
+        )}
+        {canUndoCheckIn && (
+          <Button type="button" variant="outline" onClick={() => setUndoOpen(true)}>
+            {t("hotel.checkIn.undo")}
+          </Button>
+        )}
         {/* Task 9: Check-out controls (CHECKED_IN), undo check-out. */}
         {canCancel && (
           <Button type="button" variant="destructive" onClick={() => setCancelOpen(true)}>
@@ -122,7 +137,10 @@ export function ReservationPage() {
           selectedIds={chosenPreArrival.map((g) => g.id)}
           onUseForCheckin={
             can("hotel.stays.checkin")
-              ? (g) => setChosenPreArrival((list) => (list.some((x) => x.id === g.id) ? list : [...list, g]))
+              ? (g) => {
+                  setChosenPreArrival((list) => (list.some((x) => x.id === g.id) ? list : [...list, g]));
+                  setCheckInOpen(true);
+                }
               : undefined
           }
         />
@@ -130,6 +148,17 @@ export function ReservationPage() {
       {/* Task 9: <FolioSection reservationId={id} /> goes here. */}
 
       <CancelDialog reservation={r} open={cancelOpen} onOpenChange={setCancelOpen} />
+      {checkInOpen && canCheckIn && (
+        <CheckInDialog
+          reservation={r}
+          prefill={chosenPreArrival}
+          onDone={() => {
+            setCheckInOpen(false);
+            setChosenPreArrival([]);
+          }}
+        />
+      )}
+      <UndoCheckInDialog reservation={r} open={undoOpen} onOpenChange={setUndoOpen} />
     </div>
   );
 }

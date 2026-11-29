@@ -20,6 +20,8 @@ vi.mock("../api", async (importOriginal) => ({
   revokeGuestLink: vi.fn(),
   listPreArrivalGuests: vi.fn(),
   cancelReservation: vi.fn(),
+  undoCheckIn: vi.fn(),
+  listRooms: vi.fn(),
 }));
 
 import { ApiError } from "@/api/client";
@@ -124,6 +126,7 @@ describe("ReservationPage", () => {
     vi.mocked(hotel.listStayGuests).mockResolvedValue([]);
     vi.mocked(hotel.getGuestLink).mockResolvedValue({ exists: false, createdAt: null, expiresAt: null });
     vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([]);
+    vi.mocked(hotel.listRooms).mockResolvedValue([]);
     user(ALL);
   });
 
@@ -202,12 +205,66 @@ describe("ReservationPage", () => {
     );
   });
 
-  it("use_for_checkin_marks_submission_chosen", async () => {
+  it("use_for_checkin_opens_prefilled_check_in_dialog", async () => {
     vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([PA]);
     const u = userEvent.setup();
     renderPage();
     await u.click(await screen.findByRole("button", { name: "Dùng để nhận phòng" }));
-    expect(await screen.findByText("Đã chọn để nhận phòng")).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog");
+    const first = within(within(dialog).getByRole("group", { name: "Khách 1" }));
+    expect(first.getByLabelText("Họ và tên")).toHaveValue("Le Van C");
+  });
+
+  it("check_in_button_only_when_confirmed_and_permitted", async () => {
+    const view = renderPage();
+    expect(await screen.findByRole("button", { name: "Nhận phòng" })).toBeInTheDocument();
+    view.unmount();
+
+    user(["hotel.reservations.read", "hotel.stays.read"]);
+    const second = renderPage();
+    await screen.findByText("Nguyen Van A");
+    expect(screen.queryByRole("button", { name: "Nhận phòng" })).not.toBeInTheDocument();
+    second.unmount();
+
+    user(ALL);
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    renderPage();
+    await screen.findByText("Đang ở");
+    expect(screen.queryByRole("button", { name: "Nhận phòng" })).not.toBeInTheDocument();
+  });
+
+  it("undo_check_in_confirms_first", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.undoCheckIn).mockResolvedValue(RES);
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Hoàn tác nhận phòng" }));
+    expect(hotel.undoCheckIn).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole("dialog");
+    await u.click(within(dialog).getByRole("button", { name: "Hoàn tác nhận phòng" }));
+    await waitFor(() => expect(hotel.undoCheckIn).toHaveBeenCalledWith(apiClient, "r1"));
+    expect(toast.success).toHaveBeenCalledWith("Đã hoàn tác nhận phòng");
+  });
+
+  it("undo_check_in_shows_server_refusal", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.undoCheckIn).mockRejectedValue(
+      new ApiError(409, "HOTEL_INVALID_STATE", "x", null, "Check-in can only be undone on the day it happened"),
+    );
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Hoàn tác nhận phòng" }));
+    const dialog = await screen.findByRole("dialog");
+    await u.click(within(dialog).getByRole("button", { name: "Hoàn tác nhận phòng" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("only be undone on the day");
+  });
+
+  it("undo_check_in_hidden_without_permission", async () => {
+    user(["hotel.reservations.read", "hotel.stays.read"]);
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    renderPage();
+    await screen.findByText("Đang ở");
+    expect(screen.queryByRole("button", { name: "Hoàn tác nhận phòng" })).not.toBeInTheDocument();
   });
 
   it("cancel_only_when_confirmed_and_permitted", async () => {

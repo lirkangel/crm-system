@@ -13,17 +13,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 import { stayGuestScanPath } from "../api";
 import { ErrorNotice } from "../ErrorNotice";
 import { useCorrectStayGuestMutation, useStayGuests } from "../hooks";
 import { displayDate } from "../today";
-import type { IdDocType, StayGuestRequest, StayGuestView } from "../types";
+import type { StayGuestView } from "../types";
 import { IdPhoto } from "./IdPhoto";
-
-const ID_TYPES: IdDocType[] = ["CCCD", "PASSPORT", "OTHER"];
+import { IdentityFields } from "./IdentityBlock";
+import {
+  identityFieldOf,
+  identityFrom,
+  toStayGuestRequest,
+  validateIdentity,
+  type IdentityErrors,
+  type IdentityField,
+  type IdentityForm,
+} from "./identity";
 
 /** Identity records of the stay; staff with hotel.stays.checkin can correct them. */
 export function StayGuestsSection({
@@ -102,17 +107,6 @@ export function StayGuestsSection({
   );
 }
 
-const FIELDS = [
-  "idType",
-  "idNumber",
-  "fullName",
-  "dateOfBirth",
-  "nationality",
-  "address",
-  "visaNumber",
-  "entryDate",
-];
-
 interface FormProps {
   reservationId: string;
   guest: StayGuestView;
@@ -123,70 +117,35 @@ interface FormProps {
 function CorrectionForm({ reservationId, guest, onClose, onReload }: FormProps) {
   const { t } = useTranslation();
   const correct = useCorrectStayGuestMutation();
-  const [form, setForm] = useState({
-    idType: guest.idType,
-    idNumber: guest.idNumber,
-    fullName: guest.fullName,
-    dateOfBirth: guest.dateOfBirth,
-    nationality: guest.nationality,
-    address: guest.address ?? "",
-    visaNumber: guest.visaNumber ?? "",
-    entryDate: guest.entryDate ?? "",
-  });
+  const [form, setForm] = useState<IdentityForm>(() => identityFrom(guest));
   const [error, setError] = useState<unknown>(null);
-  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
-  const serverField =
-    error instanceof ApiError && error.field
-      ? FIELDS.find((f) => f === error.field?.split(".").pop())
-      : undefined;
-  const fieldError = (name: string): string | undefined =>
-    localErrors[name] ?? (serverField === name ? describeError(error, t) : undefined);
-  const set = (name: keyof typeof form, value: string) => setForm((f) => ({ ...f, [name]: value }));
+  const [localErrors, setLocalErrors] = useState<IdentityErrors>({});
+  const serverField = error instanceof ApiError ? identityFieldOf(error.field)?.name : undefined;
+  const errors: IdentityErrors = {
+    ...(serverField ? { [serverField]: describeError(error, t) } : {}),
+    ...localErrors,
+  };
+  const set = (name: IdentityField, value: string) => setForm((f) => ({ ...f, [name]: value }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const errs: Record<string, string> = {};
-    const nationality = form.nationality.trim().toUpperCase();
-    if (!form.idNumber.trim()) errs.idNumber = t("hotel.detail.required");
-    if (!form.fullName.trim()) errs.fullName = t("hotel.detail.required");
-    if (!form.dateOfBirth) errs.dateOfBirth = t("hotel.detail.required");
-    if (!/^[A-Z]{2}$/.test(nationality)) errs.nationality = t("hotel.detail.invalidNationality");
-    else if (nationality === "VN" && !form.address.trim()) errs.address = t("hotel.detail.addressRequired");
+    const errs = validateIdentity(form, t);
     setLocalErrors(errs);
     if (Object.keys(errs).length > 0) return;
-    const body: StayGuestRequest = {
-      idType: form.idType,
-      idNumber: form.idNumber.trim(),
-      fullName: form.fullName.trim(),
-      dateOfBirth: form.dateOfBirth,
-      nationality,
-      address: form.address.trim() || null,
-      visaNumber: form.visaNumber.trim() || null,
-      entryDate: form.entryDate || null,
-    };
     setError(null);
     try {
-      await correct.mutateAsync({ reservationId, stayGuestId: guest.id, body, version: guest.version });
+      await correct.mutateAsync({
+        reservationId,
+        stayGuestId: guest.id,
+        body: toStayGuestRequest(form),
+        version: guest.version,
+      });
       toast.success(t("hotel.detail.stayGuests.corrected"));
       onClose();
     } catch (err) {
       setError(err);
     }
   };
-
-  const text = (name: keyof typeof form, label: string, type = "text") => (
-    <div className="grid gap-1">
-      <Label htmlFor={`sg-${name}`}>{label}</Label>
-      <Input
-        id={`sg-${name}`}
-        type={type}
-        value={form[name]}
-        aria-invalid={!!fieldError(name)}
-        onChange={(e) => set(name, e.target.value)}
-      />
-      {fieldError(name) && <p className="text-destructive text-xs">{fieldError(name)}</p>}
-    </div>
-  );
 
   return (
     <DialogContent>
@@ -208,23 +167,7 @@ function CorrectionForm({ reservationId, guest, onClose, onReload }: FormProps) 
             }
           />
         )}
-        <div className="grid gap-1">
-          <Label htmlFor="sg-idType">{t("hotel.detail.idType")}</Label>
-          <Select id="sg-idType" value={form.idType} onChange={(e) => set("idType", e.target.value)}>
-            {ID_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {t(`hotel.detail.idTypes.${type}`)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {text("idNumber", t("hotel.detail.idNumber"))}
-        {text("fullName", t("hotel.detail.fullName"))}
-        {text("dateOfBirth", t("hotel.detail.dateOfBirth"), "date")}
-        {text("nationality", t("hotel.detail.nationality"))}
-        {text("address", t("hotel.detail.address"))}
-        {text("visaNumber", t("hotel.detail.visaNumber"))}
-        {text("entryDate", t("hotel.detail.entryDate"), "date")}
+        <IdentityFields idPrefix="sg" form={form} errors={errors} onChange={set} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             {t("common.cancel")}
