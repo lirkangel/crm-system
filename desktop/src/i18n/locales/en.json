@@ -266,15 +266,15 @@
         "preArrivalEmpty": "No guest has submitted details yet",
         "submittedAt": "Submitted {{date}}",
         "edited": "Edited by guest: {{fields}}",
-        "use": "Use for check-in",
-        "used": "Chosen for check-in"
+        "use": "Use for check-in"
       },
       "required": "This field is required",
       "invalidNationality": "Use two capital letters, e.g. VN",
       "addressRequired": "Vietnamese citizens need an address",
       "noPhoto": "No ID photo",
       "nights_one": "{{count}} night",
-      "nights_other": "{{count}} nights"
+      "nights_other": "{{count}} nights",
+      "entryDateFuture": "The entry date cannot be in the future"
     },
     "checkIn": {
       "open": "Check in",
@@ -292,7 +292,9 @@
       "undoTitle": "Undo this check-in?",
       "undoBody": "Reservation {{code}} goes back to confirmed and its identity records are deleted. This only works on the day of check-in, before any extra charges.",
       "undoKeep": "Keep check-in",
-      "undone": "Check-in undone"
+      "undone": "Check-in undone",
+      "fromSubmission": "Fill from online submission",
+      "removePhoto": "Remove photo"
     }
   }
 }

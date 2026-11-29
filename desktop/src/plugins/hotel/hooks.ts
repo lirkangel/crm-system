@@ -118,9 +118,9 @@ export function useRoomTypes() {
   return useQuery({ queryKey: hotelKeys.roomTypes(), queryFn: () => hotel.listRoomTypes(api) });
 }
 
-export function useRooms() {
+export function useRooms(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: hotelKeys.rooms(), queryFn: () => hotel.listRooms(api) });
+  return useQuery({ queryKey: hotelKeys.rooms(), queryFn: () => hotel.listRooms(api), enabled });
 }
 
 // Mutations. Each invalidates what its write can change.
@@ -171,6 +171,8 @@ export function useCheckInMutation() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    // The variables hold identity data: do not let them sit in the MutationCache.
+    gcTime: 0,
     mutationFn: ({ reservationId, body }: ReservationVars & { body: CheckInRequest }) =>
       hotel.checkIn(api, reservationId, body),
     onSuccess: (_data, { reservationId }) => invalidateReservationState(qc, reservationId),
@@ -209,6 +211,8 @@ export function useCorrectStayGuestMutation() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    // The variables hold identity data: do not let them sit in the MutationCache.
+    gcTime: 0,
     mutationFn: ({
       reservationId,
       stayGuestId,
@@ -225,6 +229,8 @@ export function useCorrectStayGuestMutation() {
 export function useUploadIdScanMutation() {
   const api = useApi();
   return useMutation({
+    // The variables hold the photo and the result the decoded identity: keep them out of the MutationCache.
+    gcTime: 0,
     mutationFn: ({ reservationId, file }: ReservationVars & { file: File }) =>
       hotel.uploadIdScan(api, reservationId, file),
   });

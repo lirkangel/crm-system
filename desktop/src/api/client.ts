@@ -6,6 +6,11 @@ interface CommonResponse<T> {
   data: T | null;
 }
 
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
 /** Error thrown for any non-success API outcome. */
 export class ApiError extends Error {
   readonly status: number;
@@ -15,6 +20,8 @@ export class ApiError extends Error {
   readonly detail: string | null;
   /** Name of the offending request field of a validation problem, if any. */
   readonly field: string | null;
+  /** Every `{field, message}` entry of a validation problem. */
+  readonly fieldErrors: readonly FieldError[];
 
   constructor(
     status: number,
@@ -23,6 +30,7 @@ export class ApiError extends Error {
     body?: unknown,
     detail: string | null = null,
     field: string | null = null,
+    fieldErrors: readonly FieldError[] = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -31,6 +39,7 @@ export class ApiError extends Error {
     this.body = body;
     this.detail = detail;
     this.field = field;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -181,6 +190,7 @@ async function toApiError(res: Response): Promise<ApiError> {
     body,
     detail,
     fieldOf(body),
+    fieldErrorsOf(body),
   );
 }
 
@@ -189,6 +199,17 @@ function fieldOf(body: unknown): string | null {
   if (!isRecord(body) || !Array.isArray(body.errors)) return null;
   const first: unknown = body.errors[0];
   return isRecord(first) && typeof first.field === "string" ? first.field : null;
+}
+
+function fieldErrorsOf(body: unknown): FieldError[] {
+  if (!isRecord(body) || !Array.isArray(body.errors)) return [];
+  const out: FieldError[] = [];
+  for (const e of body.errors as unknown[]) {
+    if (isRecord(e) && typeof e.field === "string" && typeof e.message === "string") {
+      out.push({ field: e.field, message: e.message });
+    }
+  }
+  return out;
 }
 
 function stringProp(body: unknown, key: string): string | null {

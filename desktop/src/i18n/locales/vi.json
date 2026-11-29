@@ -267,13 +267,13 @@
         "preArrivalEmpty": "Chưa có khách nào gửi thông tin",
         "submittedAt": "Gửi lúc {{date}}",
         "edited": "Khách đã chỉnh sửa: {{fields}}",
-        "use": "Dùng để nhận phòng",
-        "used": "Đã chọn để nhận phòng"
+        "use": "Dùng để nhận phòng"
       },
       "required": "Trường này là bắt buộc",
       "invalidNationality": "Dùng hai chữ cái viết hoa, ví dụ VN",
       "addressRequired": "Công dân Việt Nam cần có địa chỉ",
-      "noPhoto": "Không có ảnh giấy tờ"
+      "noPhoto": "Không có ảnh giấy tờ",
+      "entryDateFuture": "Ngày nhập cảnh không được ở tương lai"
     },
     "checkIn": {
       "open": "Nhận phòng",
@@ -291,7 +291,9 @@
       "undoTitle": "Hoàn tác lần nhận phòng này?",
       "undoBody": "Đặt phòng {{code}} sẽ trở về trạng thái đã xác nhận và thông tin giấy tờ bị xóa. Chỉ làm được trong ngày nhận phòng, khi chưa có phụ phí.",
       "undoKeep": "Giữ nguyên",
-      "undone": "Đã hoàn tác nhận phòng"
+      "undone": "Đã hoàn tác nhận phòng",
+      "fromSubmission": "Điền từ thông tin khách gửi",
+      "removePhoto": "Bỏ ảnh"
     }
   }
 }

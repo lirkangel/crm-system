@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { ErrorNotice } from "../ErrorNotice";
 import { useUploadIdScanMutation } from "../hooks";
-import { ID_TYPES, mergeScan, type IdentityErrors, type IdentityField, type IdentityForm } from "./identity";
+import { Button } from "@/components/ui/button";
+import type { PreArrivalGuestView } from "../types";
+import { ID_TYPES, identityFrom, mergeScan, type IdentityErrors, type IdentityField, type IdentityForm } from "./identity";
 
 interface FieldsProps {
   /** Prefix of the input ids, unique per form on the page. */
@@ -63,6 +65,8 @@ export interface IdentityBlockValue {
   form: IdentityForm;
   /** The uploaded (or online-submitted) scan this identity record keeps. */
   scanId: string | null;
+  /** The online submission this block was filled from, so no other block offers it again. */
+  submissionId: string | null;
 }
 
 interface BlockProps {
@@ -70,12 +74,17 @@ interface BlockProps {
   /** Zero-based position among the adults. */
   index: number;
   value: IdentityBlockValue;
-  onChange: (value: IdentityBlockValue) => void;
+  /** Takes an updater, so an upload that finishes late merges into the current values, not the ones at pick time. */
+  onChange: (update: (current: IdentityBlockValue) => IdentityBlockValue) => void;
   errors: IdentityErrors;
+  /** Online submissions this block may be filled from (the ones no other block uses). */
+  submissions: PreArrivalGuestView[];
+  /** Tells the dialog a scan upload is running. */
+  onBusy: (busy: boolean) => void;
 }
 
 /** One adult's identity record: a CCCD photo to read the fields from, then the fields themselves. */
-export function IdentityBlock({ reservationId, index, value, onChange, errors }: BlockProps) {
+export function IdentityBlock({ reservationId, index, value, onChange, errors, submissions, onBusy }: BlockProps) {
   const { t } = useTranslation();
   const upload = useUploadIdScanMutation();
   const [uploadError, setUploadError] = useState<unknown>(null);
@@ -84,17 +93,44 @@ export function IdentityBlock({ reservationId, index, value, onChange, errors }:
   const scan = async (file: File | undefined) => {
     if (!file) return;
     setUploadError(null);
+    onBusy(true);
     try {
       const result = await upload.mutateAsync({ reservationId, file });
-      onChange({ form: mergeScan(value.form, result.fields), scanId: result.scanId });
+      onChange((v) => ({ ...v, form: mergeScan(v.form, result.fields), scanId: result.scanId }));
     } catch (err) {
       setUploadError(err);
+    } finally {
+      onBusy(false);
     }
   };
 
   return (
     <fieldset className="grid gap-3 rounded-md border p-3">
       <legend className="px-1 text-sm font-medium">{t("hotel.checkIn.guest", { n: index + 1 })}</legend>
+      {submissions.length > 0 && (
+        <div className="grid gap-1">
+          <Label htmlFor={`${prefix}-submission`}>{t("hotel.checkIn.fromSubmission")}</Label>
+          <Select
+            id={`${prefix}-submission`}
+            value={value.submissionId ?? ""}
+            onChange={(e) => {
+              const picked = submissions.find((s) => s.id === e.target.value);
+              onChange((v) =>
+                picked
+                  ? { form: identityFrom(picked), scanId: picked.idScanId, submissionId: picked.id }
+                  : { ...v, submissionId: null },
+              );
+            }}
+          >
+            <option value="" />
+            {submissions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.fullName}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <div className="grid gap-1">
         <Label htmlFor={`${prefix}-scan`}>{t("hotel.checkIn.scan")}</Label>
         <Input
@@ -115,7 +151,17 @@ export function IdentityBlock({ reservationId, index, value, onChange, errors }:
           </p>
         )}
         {value.scanId && !upload.isPending && (
-          <p className="text-muted-foreground text-xs">{t("hotel.checkIn.scanAttached")}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-muted-foreground text-xs">{t("hotel.checkIn.scanAttached")}</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => onChange((v) => ({ ...v, scanId: null }))}
+            >
+              {t("hotel.checkIn.removePhoto")}
+            </Button>
+          </div>
         )}
       </div>
       {uploadError != null && <ErrorNotice error={uploadError} />}
@@ -123,7 +169,7 @@ export function IdentityBlock({ reservationId, index, value, onChange, errors }:
         idPrefix={prefix}
         form={value.form}
         errors={errors}
-        onChange={(name, v) => onChange({ ...value, form: { ...value.form, [name]: v } })}
+        onChange={(name, v) => onChange((cur) => ({ ...cur, form: { ...cur.form, [name]: v } }))}
       />
     </fieldset>
   );

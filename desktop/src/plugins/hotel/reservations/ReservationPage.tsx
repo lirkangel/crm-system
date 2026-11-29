@@ -10,9 +10,8 @@ import { formatDateTimeVn } from "@/lib/format/date";
 import { formatVnd } from "@/lib/format/currency";
 import { StatusBadge } from "../components/StatusBadge";
 import { ErrorNotice } from "../ErrorNotice";
-import { useReservation } from "../hooks";
+import { usePreArrivalGuests, useReservation } from "../hooks";
 import { displayDate } from "../today";
-import type { PreArrivalGuestView } from "../types";
 import { CancelDialog } from "./CancelDialog";
 import { CheckInDialog } from "./CheckInDialog";
 import { OnlineCheckinSection } from "./OnlineCheckinSection";
@@ -37,8 +36,10 @@ export function ReservationPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [undoOpen, setUndoOpen] = useState(false);
-  // Submissions chosen with "Use for check-in"; the check-in dialog starts from them.
-  const [chosenPreArrival, setChosenPreArrival] = useState<PreArrivalGuestView[]>([]);
+  // The online submission picked with "Use for check-in": the dialog starts with it in the first empty block.
+  const [initialSubmission, setInitialSubmission] = useState<string | undefined>();
+  const canReadSubmissions = hasPermission(currentUser, "hotel.stays.read");
+  const submissions = usePreArrivalGuests(id, canReadSubmissions);
 
   if (reservation.error instanceof ApiError && reservation.error.status === 404) {
     return (
@@ -134,11 +135,10 @@ export function ReservationPage() {
       {showOnline && (
         <OnlineCheckinSection
           reservationId={id}
-          selectedIds={chosenPreArrival.map((g) => g.id)}
           onUseForCheckin={
             can("hotel.stays.checkin")
               ? (g) => {
-                  setChosenPreArrival((list) => (list.some((x) => x.id === g.id) ? list : [...list, g]));
+                  setInitialSubmission(g.id);
                   setCheckInOpen(true);
                 }
               : undefined
@@ -151,10 +151,11 @@ export function ReservationPage() {
       {checkInOpen && canCheckIn && (
         <CheckInDialog
           reservation={r}
-          prefill={chosenPreArrival}
+          submissions={submissions.data ?? []}
+          initialSubmissionId={initialSubmission}
           onDone={() => {
             setCheckInOpen(false);
-            setChosenPreArrival([]);
+            setInitialSubmission(undefined);
           }}
         />
       )}

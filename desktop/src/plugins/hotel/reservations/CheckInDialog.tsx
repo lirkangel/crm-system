@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { describeError, isVersionConflict } from "@/api/errors";
-import { ApiError } from "@/api/client";
+import { isVersionConflict } from "@/api/errors";
+import { hasPermission } from "@/auth/permissions";
+import { useCurrentUser } from "@/auth/useCurrentUser";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +22,7 @@ import type { PreArrivalGuestView, ReservationView } from "../types";
 import { IdentityBlock, type IdentityBlockValue } from "./IdentityBlock";
 import {
   emptyIdentity,
-  identityFieldOf,
+  serverIdentityErrors,
   identityFrom,
   isEmptyIdentity,
   toStayGuestRequest,
@@ -31,14 +32,16 @@ import {
 
 interface Props {
   reservation: ReservationView;
-  /** Online submissions to start from: each fills the next empty identity block. */
-  prefill?: PreArrivalGuestView[];
+  /** Everything the guests submitted online; each block can be filled from one (a submission serves one block). */
+  submissions?: PreArrivalGuestView[];
+  /** A submission to put into the first empty block when the dialog opens. */
+  initialSubmissionId?: string;
   /** Called when the dialog closes, after a check-in or without one. */
   onDone: () => void;
 }
 
 /** Records every adult's identity and checks a CONFIRMED reservation in, optionally into another room. */
-export function CheckInDialog({ reservation, prefill = [], onDone }: Props) {
+export function CheckInDialog({ reservation, submissions = [], initialSubmissionId, onDone }: Props) {
   const { t } = useTranslation();
   return (
     <Dialog open onOpenChange={(open) => !open && onDone()}>
@@ -49,33 +52,50 @@ export function CheckInDialog({ reservation, prefill = [], onDone }: Props) {
             {t("hotel.checkIn.description", { code: reservation.code, room: reservation.roomNumber })}
           </DialogDescription>
         </DialogHeader>
-        <CheckInForm reservation={reservation} prefill={prefill} onDone={onDone} />
+        <CheckInForm
+          reservation={reservation}
+          submissions={submissions}
+          initialSubmissionId={initialSubmissionId}
+          onDone={onDone}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-function initialBlocks(adults: number, prefill: PreArrivalGuestView[]): IdentityBlockValue[] {
+function initialBlocks(
+  adults: number,
+  submissions: PreArrivalGuestView[],
+  initialId: string | undefined,
+): IdentityBlockValue[] {
   const blocks: IdentityBlockValue[] = Array.from({ length: adults }, () => ({
     form: emptyIdentity(),
     scanId: null,
+    submissionId: null,
   }));
-  for (const guest of prefill) {
-    const next = blocks.findIndex((b) => isEmptyIdentity(b.form) && b.scanId === null);
-    if (next < 0) break;
-    blocks[next] = { form: identityFrom(guest), scanId: guest.idScanId };
+  const chosen = submissions.find((s) => s.id === initialId);
+  const next = blocks.findIndex((b) => isEmptyIdentity(b.form) && b.scanId === null);
+  if (chosen && next >= 0) {
+    blocks[next] = { form: identityFrom(chosen), scanId: chosen.idScanId, submissionId: chosen.id };
   }
   return blocks;
 }
 
-function CheckInForm({ reservation, prefill, onDone }: Required<Props>) {
+function CheckInForm({ reservation, submissions, initialSubmissionId, onDone }: Omit<Props, "submissions"> & {
+  submissions: PreArrivalGuestView[];
+}) {
   const { t } = useTranslation();
+  const { currentUser } = useCurrentUser();
   const checkIn = useCheckInMutation();
-  const rooms = useRooms();
-  const [blocks, setBlocks] = useState(() => initialBlocks(Math.max(reservation.adults, 1), prefill));
+  const canReadRooms = hasPermission(currentUser, "hotel.rooms.read");
+  const rooms = useRooms(canReadRooms);
+  const [blocks, setBlocks] = useState(() =>
+    initialBlocks(Math.max(reservation.adults, 1), submissions, initialSubmissionId),
+  );
   const [roomId, setRoomId] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [localErrors, setLocalErrors] = useState<IdentityErrors[]>([]);
+  const [busy, setBusy] = useState<boolean[]>([]);
 
   // A swap only goes to an in-service room of the booked room type; without the room list there is no swap.
   const booked = rooms.data?.find((r) => r.id === reservation.roomId);
@@ -83,12 +103,9 @@ function CheckInForm({ reservation, prefill, onDone }: Required<Props>) {
     ? (rooms.data ?? []).filter((r) => r.roomTypeId === booked.roomTypeId && r.inService && r.id !== booked.id)
     : [];
 
-  const target = error instanceof ApiError ? identityFieldOf(error.field) : null;
-  const targeted = target !== null && target.index < blocks.length;
-  const errorsFor = (index: number): IdentityErrors => ({
-    ...(targeted && target.index === index ? { [target.name]: describeError(error, t) } : {}),
-    ...localErrors[index],
-  });
+  const serverErrors = serverIdentityErrors(error);
+  const targeted = serverErrors !== null && Object.keys(serverErrors).some((i) => Number(i) < blocks.length);
+  const errorsFor = (index: number): IdentityErrors => ({ ...serverErrors?.[index], ...localErrors[index] });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -116,6 +133,7 @@ function CheckInForm({ reservation, prefill, onDone }: Required<Props>) {
       {error != null && (!targeted || isVersionConflict(error)) && (
         <ErrorNotice error={error} onReload={isVersionConflict(error) ? onDone : undefined} />
       )}
+      {rooms.error && <ErrorNotice error={rooms.error} onReload={() => void rooms.refetch()} />}
       {blocks.map((block, i) => (
         <IdentityBlock
           key={i}
@@ -123,7 +141,11 @@ function CheckInForm({ reservation, prefill, onDone }: Required<Props>) {
           index={i}
           value={block}
           errors={errorsFor(i)}
-          onChange={(v) => setBlocks((list) => list.map((b, j) => (j === i ? v : b)))}
+          submissions={submissions.filter(
+            (s) => s.id === block.submissionId || !blocks.some((b) => b.submissionId === s.id),
+          )}
+          onBusy={(b) => setBusy((list) => Object.assign([...list], { [i]: b }))}
+          onChange={(update) => setBlocks((list) => list.map((b, j) => (j === i ? update(b) : b)))}
         />
       ))}
       {swapTargets.length > 0 && (
@@ -143,7 +165,7 @@ function CheckInForm({ reservation, prefill, onDone }: Required<Props>) {
         <Button type="button" variant="outline" onClick={onDone}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit" disabled={checkIn.isPending}>
+        <Button type="submit" disabled={checkIn.isPending || busy.some(Boolean)}>
           {t("hotel.checkIn.submit")}
         </Button>
       </DialogFooter>

@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
 
+import { ApiError } from "@/api/client";
+import { hotelToday } from "../today";
 import type { IdDocType, ScanFields, StayGuestRequest } from "../types";
 
 export const ID_TYPES: IdDocType[] = ["CCCD", "PASSPORT", "OTHER"];
@@ -70,7 +72,10 @@ export const identityFrom = (s: IdentitySource): IdentityForm => ({
   entryDate: s.entryDate ?? "",
 });
 
-/** Overlays the values the server decoded from a CCCD; fields it could not read keep what is there. */
+/**
+ * Overlays the values the server decoded from a CCCD; fields it could not read keep what is there. A CCCD is a
+ * Vietnamese citizen's document, so the foreigner-only fields (visa, entry date) of whatever was there are dropped.
+ */
 export function mergeScan(form: IdentityForm, scan: ScanFields): IdentityForm {
   return {
     ...form,
@@ -80,6 +85,8 @@ export function mergeScan(form: IdentityForm, scan: ScanFields): IdentityForm {
     dateOfBirth: scan.dateOfBirth ?? form.dateOfBirth,
     nationality: scan.nationality ?? form.nationality,
     address: scan.address ?? form.address,
+    visaNumber: "",
+    entryDate: "",
   };
 }
 
@@ -92,6 +99,7 @@ export function validateIdentity(form: IdentityForm, t: TFunction): IdentityErro
   if (!form.dateOfBirth) errs.dateOfBirth = t("hotel.detail.required");
   if (!/^[A-Z]{2}$/.test(nationality)) errs.nationality = t("hotel.detail.invalidNationality");
   else if (nationality === "VN" && !form.address.trim()) errs.address = t("hotel.detail.addressRequired");
+  if (form.entryDate && form.entryDate > hotelToday()) errs.entryDate = t("hotel.detail.entryDateFuture");
   return errs;
 }
 
@@ -118,4 +126,23 @@ export function identityFieldOf(path: string | null | undefined): { index: numbe
   const match = /^(?:adults\[(\d+)\]\.)?(\w+)$/.exec(path);
   const name = IDENTITY_FIELDS.find((f) => f === match?.[2]);
   return match && name ? { index: match[1] === undefined ? 0 : Number(match[1]), name } : null;
+}
+
+/**
+ * Server validation messages of a rejected request, by block (adult) index. Null when the error names no identity
+ * field, so the caller shows it as a banner instead.
+ */
+export function serverIdentityErrors(error: unknown): Record<number, IdentityErrors> | null {
+  if (!(error instanceof ApiError)) return null;
+  const entries = error.fieldErrors.length > 0
+    ? error.fieldErrors
+    : error.field
+      ? [{ field: error.field, message: error.detail ?? error.message }]
+      : [];
+  const out: Record<number, IdentityErrors> = {};
+  for (const { field, message } of entries) {
+    const target = identityFieldOf(field);
+    if (target) (out[target.index] ??= {})[target.name] ??= message;
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }

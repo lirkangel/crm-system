@@ -22,12 +22,10 @@ interface Props {
   reservationId: string;
   /** Hands a guest's online submission to the check-in dialog (Task 8). */
   onUseForCheckin?: (guest: PreArrivalGuestView) => void;
-  /** Submissions already chosen for check-in. */
-  selectedIds?: string[];
 }
 
 /** The guest link (create, copy, revoke) and what guests submitted through it. */
-export function OnlineCheckinSection({ reservationId, onUseForCheckin, selectedIds = [] }: Props) {
+export function OnlineCheckinSection({ reservationId, onUseForCheckin }: Props) {
   const { t, i18n } = useTranslation();
   const { currentUser } = useCurrentUser();
   const canManageLink = hasPermission(currentUser, "hotel.stays.checkin");
@@ -190,14 +188,11 @@ export function OnlineCheckinSection({ reservationId, onUseForCheckin, selectedI
                         </span>
                       )}
                     </div>
-                    {onUseForCheckin &&
-                      (selectedIds.includes(g.id) ? (
-                        <span className="text-muted-foreground text-xs">{t("hotel.detail.online.used")}</span>
-                      ) : (
-                        <Button type="button" size="sm" variant="outline" onClick={() => onUseForCheckin(g)}>
-                          {t("hotel.detail.online.use")}
-                        </Button>
-                      ))}
+                    {onUseForCheckin && (
+                      <Button type="button" size="sm" variant="outline" onClick={() => onUseForCheckin(g)}>
+                        {t("hotel.detail.online.use")}
+                      </Button>
+                    )}
                   </div>
                   {g.idScanId && <IdPhoto path={preArrivalScanPath(reservationId, g.id)} name={g.fullName} />}
                 </li>

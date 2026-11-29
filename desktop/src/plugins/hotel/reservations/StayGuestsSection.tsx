@@ -2,8 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { ApiError } from "@/api/client";
-import { describeError, isVersionConflict } from "@/api/errors";
+import { isVersionConflict } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +20,7 @@ import type { StayGuestView } from "../types";
 import { IdPhoto } from "./IdPhoto";
 import { IdentityFields } from "./IdentityBlock";
 import {
-  identityFieldOf,
+  serverIdentityErrors,
   identityFrom,
   toStayGuestRequest,
   validateIdentity,
@@ -120,11 +119,9 @@ function CorrectionForm({ reservationId, guest, onClose, onReload }: FormProps) 
   const [form, setForm] = useState<IdentityForm>(() => identityFrom(guest));
   const [error, setError] = useState<unknown>(null);
   const [localErrors, setLocalErrors] = useState<IdentityErrors>({});
-  const serverField = error instanceof ApiError ? identityFieldOf(error.field)?.name : undefined;
-  const errors: IdentityErrors = {
-    ...(serverField ? { [serverField]: describeError(error, t) } : {}),
-    ...localErrors,
-  };
+  const serverErrors = serverIdentityErrors(error);
+  const serverField = serverErrors !== null;
+  const errors: IdentityErrors = { ...serverErrors?.[0], ...localErrors };
   const set = (name: IdentityField, value: string) => setForm((f) => ({ ...f, [name]: value }));
 
   const submit = async (e: FormEvent) => {

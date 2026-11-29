@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 const apiClient = vi.hoisted(() => ({ marker: "api" }));
 vi.mock("@/api/ApiProvider", () => ({ useApi: () => apiClient }));
+vi.mock("@/auth/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
 vi.mock("../api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api")>()),
   checkIn: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("../api", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/api/client";
+import { useCurrentUser } from "@/auth/useCurrentUser";
 import i18n from "@/i18n";
 import * as hotel from "../api";
 import type { PreArrivalGuestView, ReservationView } from "../types";
@@ -70,9 +72,19 @@ const ROOMS = [
   { id: "rm4", number: "201", roomTypeId: "t2", floor: 2, inService: true, version: 1 },
 ];
 
+function user(permissions: string[]) {
+  vi.mocked(useCurrentUser).mockReturnValue({
+    currentUser: { id: "u", username: "u", roles: [], permissions },
+    loading: false,
+  });
+}
+
+let lastClient: QueryClient;
+
 function renderDialog(props: Partial<React.ComponentProps<typeof CheckInDialog>> = {}) {
   const onDone = vi.fn();
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  lastClient = qc;
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={qc}>
@@ -99,6 +111,7 @@ describe("CheckInDialog", () => {
     vi.clearAllMocks();
     await i18n.changeLanguage("vi");
     vi.mocked(hotel.listRooms).mockResolvedValue(ROOMS);
+    user(["hotel.stays.checkin", "hotel.rooms.read"]);
   });
 
   it("one_identity_block_per_adult", async () => {
@@ -141,7 +154,7 @@ describe("CheckInDialog", () => {
   });
 
   it("pre_arrival_prefill_fills_first_empty_block", async () => {
-    renderDialog({ prefill: [PA] });
+    renderDialog({ submissions: [PA], initialSubmissionId: "pa1" });
     const first = within(await screen.findByRole("group", { name: "Khách 1" }));
     expect(first.getByLabelText("Số giấy tờ")).toHaveValue("099988877766");
     expect(first.getByLabelText("Họ và tên")).toHaveValue("Le Van C");
@@ -151,7 +164,7 @@ describe("CheckInDialog", () => {
   it("submit_sends_check_in_request", async () => {
     vi.mocked(hotel.checkIn).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
     const u = userEvent.setup();
-    const { onDone } = renderDialog({ prefill: [PA] });
+    const { onDone } = renderDialog({ submissions: [PA], initialSubmissionId: "pa1" });
     await screen.findByRole("group", { name: "Khách 1" });
     await fillBlock(u, 2, "P1234567", "Jean Dupont");
     // Optional room change: only in-service rooms of the booked room type are offered.
@@ -233,5 +246,124 @@ describe("CheckInDialog", () => {
     await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Check-in is possible from 2026-11-30");
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("two_submissions_fill_two_blocks_with_their_scans", async () => {
+    vi.mocked(hotel.checkIn).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    const PB: PreArrivalGuestView = {
+      ...PA,
+      id: "pa2",
+      idNumber: "055566677788",
+      fullName: "Pham Thi D",
+      idScanId: "scan-pb",
+    };
+    const u = userEvent.setup();
+    renderDialog({ submissions: [PA, PB], initialSubmissionId: "pa2" });
+    // The chosen submission is in the first empty block; the other is offered to block 2 only.
+    const first = within(await screen.findByRole("group", { name: "Khách 1" }));
+    expect(first.getByLabelText("Họ và tên")).toHaveValue("Pham Thi D");
+    const pick = within(block(2)).getByLabelText("Điền từ thông tin khách gửi");
+    expect(within(pick).getAllByRole("option").map((o) => o.textContent)).toEqual(["", "Le Van C"]);
+    await u.selectOptions(pick, "pa1");
+    expect(within(block(2)).getByLabelText("Họ và tên")).toHaveValue("Le Van C");
+    await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
+    await waitFor(() => expect(hotel.checkIn).toHaveBeenCalled());
+    const body = vi.mocked(hotel.checkIn).mock.calls[0]![2];
+    expect(body.adults.map((a) => [a.fullName, a.idScanId])).toEqual([
+      ["Pham Thi D", "scan-pb"],
+      ["Le Van C", "scan-pa"],
+    ]);
+  });
+
+  it("identity_data_is_not_kept_in_the_mutation_cache", async () => {
+    vi.mocked(hotel.checkIn).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.uploadIdScan).mockResolvedValue({
+      scanId: "s",
+      fields: { idType: "CCCD", idNumber: "1", fullName: "X", dateOfBirth: "1990-01-01", nationality: "VN", address: "A", sex: null, issueDate: null },
+    });
+    const u = userEvent.setup();
+    renderDialog({ submissions: [PA], initialSubmissionId: "pa1" });
+    await u.upload(within(await screen.findByRole("group", { name: "Khách 2" })).getByLabelText("Quét ảnh CCCD"), new File(["i"], "a.jpg", { type: "image/jpeg" }));
+    await waitFor(() => expect(within(block(2)).getByLabelText("Họ và tên")).toHaveValue("X"));
+    await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
+    await waitFor(() => expect(hotel.checkIn).toHaveBeenCalled());
+    // Once the dialog is gone (the page unmounts it on done) nothing of it stays cached.
+    cleanup();
+    await waitFor(() => expect(lastClient.getMutationCache().getAll()).toHaveLength(0));
+  });
+
+  it("late_scan_keeps_what_was_typed_meanwhile_and_blocks_submit", async () => {
+    let resolve!: (v: Awaited<ReturnType<typeof hotel.uploadIdScan>>) => void;
+    vi.mocked(hotel.uploadIdScan).mockReturnValue(new Promise((r) => (resolve = r)));
+    const u = userEvent.setup();
+    renderDialog();
+    const b = within(await screen.findByRole("group", { name: "Khách 1" }));
+    await u.upload(b.getByLabelText("Quét ảnh CCCD"), new File(["i"], "a.jpg", { type: "image/jpeg" }));
+    await u.type(b.getByLabelText("Địa chỉ"), "Typed meanwhile");
+    expect(screen.getByRole("button", { name: "Nhận phòng" })).toBeDisabled();
+    resolve({
+      scanId: "s",
+      fields: { idType: "CCCD", idNumber: "9", fullName: "Scanned", dateOfBirth: "1990-01-01", nationality: "VN", address: null, sex: null, issueDate: null },
+    });
+    await waitFor(() => expect(b.getByLabelText("Họ và tên")).toHaveValue("Scanned"));
+    expect(b.getByLabelText("Địa chỉ")).toHaveValue("Typed meanwhile");
+    expect(screen.getByRole("button", { name: "Nhận phòng" })).toBeEnabled();
+  });
+
+  it("cccd_scan_clears_foreigner_fields_and_photo_can_be_removed", async () => {
+    vi.mocked(hotel.uploadIdScan).mockResolvedValue({
+      scanId: "s",
+      fields: { idType: "CCCD", idNumber: "9", fullName: "Scanned", dateOfBirth: "1990-01-01", nationality: "VN", address: "A", sex: null, issueDate: null },
+    });
+    const u = userEvent.setup();
+    renderDialog();
+    const b = within(await screen.findByRole("group", { name: "Khách 1" }));
+    await u.type(b.getByLabelText("Số thị thực"), "V123");
+    await u.upload(b.getByLabelText("Quét ảnh CCCD"), new File(["i"], "a.jpg", { type: "image/jpeg" }));
+    await waitFor(() => expect(b.getByLabelText("Họ và tên")).toHaveValue("Scanned"));
+    expect(b.getByLabelText("Số thị thực")).toHaveValue("");
+    await u.click(b.getByRole("button", { name: "Bỏ ảnh" }));
+    expect(b.queryByRole("button", { name: "Bỏ ảnh" })).not.toBeInTheDocument();
+  });
+
+  it("future_entry_date_is_rejected_locally", async () => {
+    const u = userEvent.setup();
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 1" });
+    await fillBlock(u, 1, "A1", "One");
+    await fillBlock(u, 2, "A2", "Two");
+    await u.type(within(block(1)).getByLabelText("Ngày nhập cảnh"), "2999-01-01");
+    await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
+    expect(within(block(1)).getByText("Ngày nhập cảnh không được ở tương lai")).toBeInTheDocument();
+    expect(hotel.checkIn).not.toHaveBeenCalled();
+  });
+
+  it("server_field_message_is_shown_on_the_field", async () => {
+    vi.mocked(hotel.checkIn).mockRejectedValue(
+      new ApiError(400, "VALIDATION_ERROR", "bad", null, "Request validation failed", "adults[0].fullName", [
+        { field: "adults[0].fullName", message: "size must be between 0 and 200" },
+      ]),
+    );
+    const u = userEvent.setup();
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 1" });
+    await fillBlock(u, 1, "A1", "One");
+    await fillBlock(u, 2, "A2", "Two");
+    await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
+    expect(await within(block(1)).findByText("size must be between 0 and 200")).toBeInTheDocument();
+  });
+
+  it("room_change_hidden_and_not_fetched_without_rooms_read", async () => {
+    user(["hotel.stays.checkin"]);
+    renderDialog();
+    await screen.findByRole("group", { name: "Khách 1" });
+    expect(hotel.listRooms).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Đổi phòng")).not.toBeInTheDocument();
+  });
+
+  it("rooms_read_failure_is_shown", async () => {
+    vi.mocked(hotel.listRooms).mockRejectedValue(new ApiError(500, null, "boom"));
+    renderDialog();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });
