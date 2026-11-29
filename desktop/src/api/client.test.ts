@@ -78,7 +78,9 @@ describe("createApiClient", () => {
     const { deps, fetchFn, refreshAccessToken } = makeDeps();
     refreshAccessToken.mockResolvedValue("new-token");
     fetchFn
-      .mockResolvedValueOnce(jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401))
+      .mockResolvedValueOnce(
+        jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401),
+      )
       .mockResolvedValueOnce(ok({ ok: true }));
     const client = createApiClient(deps);
 
@@ -95,7 +97,9 @@ describe("createApiClient", () => {
   it("logs out and throws when refresh fails after a 401", async () => {
     const { deps, fetchFn, refreshAccessToken, onAuthFailure } = makeDeps();
     refreshAccessToken.mockRejectedValue(new Error("refresh rejected"));
-    fetchFn.mockResolvedValue(jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401));
+    fetchFn.mockResolvedValue(
+      jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401),
+    );
     const client = createApiClient(deps);
 
     await expect(client.get("/api/v1/me")).rejects.toBeInstanceOf(ApiError);
@@ -105,7 +109,9 @@ describe("createApiClient", () => {
   it("logs out when the retry after refresh is still 401", async () => {
     const { deps, fetchFn, refreshAccessToken, onAuthFailure } = makeDeps();
     refreshAccessToken.mockResolvedValue("new-token");
-    fetchFn.mockResolvedValue(jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401));
+    fetchFn.mockResolvedValue(
+      jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401),
+    );
     const client = createApiClient(deps);
 
     await expect(client.get("/api/v1/me")).rejects.toBeInstanceOf(ApiError);
@@ -117,7 +123,11 @@ describe("createApiClient", () => {
     refreshAccessToken.mockResolvedValue("new-token");
     fetchFn.mockImplementation((_url: string, init: RequestInit) => {
       const auth = (init.headers as Record<string, string>).Authorization;
-      return Promise.resolve(auth === "Bearer new-token" ? ok({ ok: true }) : jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401));
+      return Promise.resolve(
+        auth === "Bearer new-token"
+          ? ok({ ok: true })
+          : jsonResponse({ success: false, code: "AUTH", message: "expired" }, 401),
+      );
     });
     const client = createApiClient(deps);
 
@@ -250,5 +260,33 @@ describe("createApiClient", () => {
     const client = createApiClient(deps);
 
     await expect(client.blob("/x")).rejects.toMatchObject({ status: 404, code: "HOTEL_NOT_FOUND" });
+  });
+});
+
+describe("createApiClient empty bodies", () => {
+  it("returns undefined for a 204 response without a body", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    const api = createApiClient({
+      baseUrl: "http://api.test",
+      getAccessToken: () => "t",
+      refreshAccessToken: vi.fn(),
+      onAuthFailure: vi.fn(),
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+
+    await expect(api.del("/x")).resolves.toBeUndefined();
+  });
+
+  it("returns undefined for a 200 response with an empty body", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response("", { status: 200 }));
+    const api = createApiClient({
+      baseUrl: "http://api.test",
+      getAccessToken: () => "t",
+      refreshAccessToken: vi.fn(),
+      onAuthFailure: vi.fn(),
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+
+    await expect(api.post("/x")).resolves.toBeUndefined();
   });
 });

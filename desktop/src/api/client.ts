@@ -87,11 +87,7 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
-    if (
-      init?.body !== undefined &&
-      !(init.body instanceof FormData) &&
-      !headers["Content-Type"]
-    ) {
+    if (init?.body !== undefined && !(init.body instanceof FormData) && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
     }
     return fetchFn(`${baseUrl}${path}`, { ...init, headers });
@@ -101,7 +97,12 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
     if (!res.ok) {
       throw await toApiError(res);
     }
-    const body = (await res.json()) as CommonResponse<T>;
+    // 204 and other empty successes (e.g. DELETE) carry no envelope.
+    const text = await res.text();
+    if (text === "") {
+      return undefined as T;
+    }
+    const body = JSON.parse(text) as CommonResponse<T>;
     if (body && typeof body === "object" && "success" in body && !body.success) {
       throw new ApiError(res.status, body.code, body.message, body);
     }

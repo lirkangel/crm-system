@@ -1,0 +1,364 @@
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+
+import { useApi } from "@/api/ApiProvider";
+import * as hotel from "./api";
+import { hotelKeys } from "./keys";
+import type {
+  AvailabilityQuery,
+  CheckInRequest,
+  CreateReservationRequest,
+  FolioChargeRequest,
+  FolioPaymentRequest,
+  FrontDeskKind,
+  GuestRequest,
+  RoomRequest,
+  RoomTypeRequest,
+  StayGuestRequest,
+  VoidRequest,
+} from "./types";
+
+// Queries. Identity photos are deliberately NOT queries: fetch them with
+// fetchStayGuestScan / fetchPreArrivalScan into an object URL so they never sit in the cache.
+
+/** Arrivals, in-house or departures. `date` is ignored for in-house (always "now"). */
+export function useFrontDesk(kind: FrontDeskKind, date?: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.frontDesk(kind, kind === "in-house" ? undefined : date),
+    queryFn: () => {
+      switch (kind) {
+        case "arrivals":
+          return hotel.listArrivals(api, date);
+        case "departures":
+          return hotel.listDepartures(api, date);
+        case "in-house":
+          return hotel.listInHouse(api);
+      }
+    },
+  });
+}
+
+export function useReservations(from: string, to: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.reservations(from, to),
+    queryFn: () => hotel.listReservations(api, from, to),
+    enabled,
+  });
+}
+
+export function useReservation(id: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.reservation(id ?? ""),
+    queryFn: () => hotel.getReservation(api, id as string),
+    enabled: !!id,
+  });
+}
+
+/** Pass `enabled: false` when the user lacks hotel.stays.read. */
+export function useStayGuests(id: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.stayGuests(id ?? ""),
+    queryFn: () => hotel.listStayGuests(api, id as string),
+    enabled: !!id && enabled,
+  });
+}
+
+/** Pass `enabled: false` when the user lacks hotel.folio.read. */
+export function useFolio(id: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.folio(id ?? ""),
+    queryFn: () => hotel.getFolio(api, id as string),
+    enabled: !!id && enabled,
+  });
+}
+
+export function useGuestLink(id: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.guestLink(id ?? ""),
+    queryFn: () => hotel.getGuestLink(api, id as string),
+    enabled: !!id && enabled,
+  });
+}
+
+/** Pass `enabled: false` when the user lacks hotel.stays.read. */
+export function usePreArrivalGuests(id: string | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.preArrivalGuests(id ?? ""),
+    queryFn: () => hotel.listPreArrivalGuests(api, id as string),
+    enabled: !!id && enabled,
+  });
+}
+
+/** Pass `null` until the dates and adults are chosen. */
+export function useAvailability(query: AvailabilityQuery | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.availability(query ?? { checkIn: "", checkOut: "", adults: 0 }),
+    queryFn: () => hotel.getAvailability(api, query as AvailabilityQuery),
+    enabled: query !== null,
+  });
+}
+
+export function useGuests(q = "") {
+  const api = useApi();
+  return useQuery({
+    queryKey: hotelKeys.guests(q),
+    queryFn: () => hotel.searchGuests(api, q),
+  });
+}
+
+export function useRoomTypes() {
+  const api = useApi();
+  return useQuery({ queryKey: hotelKeys.roomTypes(), queryFn: () => hotel.listRoomTypes(api) });
+}
+
+export function useRooms() {
+  const api = useApi();
+  return useQuery({ queryKey: hotelKeys.rooms(), queryFn: () => hotel.listRooms(api) });
+}
+
+// Mutations. Each invalidates what its write can change.
+
+/** Everything a reservation's status change touches. */
+function invalidateReservationState(qc: QueryClient, id: string): Promise<unknown> {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: hotelKeys.reservation(id) }), // also stay guests, folio, guest link
+    qc.invalidateQueries({ queryKey: hotelKeys.stayGuests(id) }),
+    qc.invalidateQueries({ queryKey: hotelKeys.folio(id) }),
+    qc.invalidateQueries({ queryKey: hotelKeys.frontDeskAll() }),
+    qc.invalidateQueries({ queryKey: hotelKeys.reservationsAll() }),
+    qc.invalidateQueries({ queryKey: hotelKeys.availabilityAll() }),
+  ]);
+}
+
+interface ReservationVars {
+  reservationId: string;
+}
+
+export function useCreateReservationMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateReservationRequest) => hotel.createReservation(api, body),
+    onSuccess: (created) => {
+      qc.setQueryData(hotelKeys.reservation(created.id), created);
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: hotelKeys.frontDeskAll() }),
+        qc.invalidateQueries({ queryKey: hotelKeys.reservationsAll() }),
+        qc.invalidateQueries({ queryKey: hotelKeys.availabilityAll() }),
+        qc.invalidateQueries({ queryKey: hotelKeys.guestsAll() }),
+      ]);
+    },
+  });
+}
+
+export function useCancelReservationMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId }: ReservationVars) => hotel.cancelReservation(api, reservationId),
+    onSuccess: (_data, { reservationId }) => invalidateReservationState(qc, reservationId),
+  });
+}
+
+export function useCheckInMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId, body }: ReservationVars & { body: CheckInRequest }) =>
+      hotel.checkIn(api, reservationId, body),
+    onSuccess: (_data, { reservationId }) => invalidateReservationState(qc, reservationId),
+  });
+}
+
+export function useUndoCheckInMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId }: ReservationVars) => hotel.undoCheckIn(api, reservationId),
+    onSuccess: (_data, { reservationId }) => invalidateReservationState(qc, reservationId),
+  });
+}
+
+export function useCheckOutMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId }: ReservationVars) => hotel.checkOut(api, reservationId),
+    onSuccess: (_data, { reservationId }) => invalidateReservationState(qc, reservationId),
+  });
+}
+
+export function useUndoCheckOutMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId }: ReservationVars) => hotel.undoCheckOut(api, reservationId),
+    onSuccess: (_data, { reservationId }) => invalidateReservationState(qc, reservationId),
+  });
+}
+
+/** Sends If-Match with `version` (the stay guest's version). */
+export function useCorrectStayGuestMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      reservationId,
+      stayGuestId,
+      body,
+      version,
+    }: ReservationVars & { stayGuestId: string; body: StayGuestRequest; version: number }) =>
+      hotel.correctStayGuest(api, reservationId, stayGuestId, body, version),
+    onSuccess: (_data, { reservationId }) =>
+      qc.invalidateQueries({ queryKey: hotelKeys.stayGuests(reservationId) }),
+  });
+}
+
+/** Result carries the decoded fields and `scanId` for the check-in form; nothing to invalidate. */
+export function useUploadIdScanMutation() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: ({ reservationId, file }: ReservationVars & { file: File }) =>
+      hotel.uploadIdScan(api, reservationId, file),
+  });
+}
+
+export function useCreateGuestLinkMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId }: ReservationVars) => hotel.createGuestLink(api, reservationId),
+    onSuccess: (_data, { reservationId }) =>
+      qc.invalidateQueries({ queryKey: hotelKeys.guestLink(reservationId) }),
+  });
+}
+
+export function useRevokeGuestLinkMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId }: ReservationVars) => hotel.revokeGuestLink(api, reservationId),
+    onSuccess: (_data, { reservationId }) =>
+      qc.invalidateQueries({ queryKey: hotelKeys.guestLink(reservationId) }),
+  });
+}
+
+/** A folio write refreshes the folio and the reservation (the balance gates check-out). */
+function invalidateFolio(qc: QueryClient, id: string): Promise<unknown> {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: hotelKeys.folio(id) }),
+    qc.invalidateQueries({ queryKey: hotelKeys.reservation(id), exact: true }),
+  ]);
+}
+
+export function useAddChargeMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId, body }: ReservationVars & { body: FolioChargeRequest }) =>
+      hotel.addCharge(api, reservationId, body),
+    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+  });
+}
+
+export function useVoidChargeMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      reservationId,
+      chargeId,
+      body,
+    }: ReservationVars & { chargeId: string; body: VoidRequest }) =>
+      hotel.voidCharge(api, reservationId, chargeId, body),
+    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+  });
+}
+
+export function useAddPaymentMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservationId, body }: ReservationVars & { body: FolioPaymentRequest }) =>
+      hotel.addPayment(api, reservationId, body),
+    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+  });
+}
+
+export function useVoidPaymentMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      reservationId,
+      paymentId,
+      body,
+    }: ReservationVars & { paymentId: string; body: VoidRequest }) =>
+      hotel.voidPayment(api, reservationId, paymentId, body),
+    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+  });
+}
+
+export function useCreateGuestMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: GuestRequest) => hotel.createGuest(api, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: hotelKeys.guestsAll() }),
+  });
+}
+
+function invalidateCatalog(qc: QueryClient): Promise<unknown> {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: hotelKeys.roomTypes() }),
+    qc.invalidateQueries({ queryKey: hotelKeys.rooms() }),
+    qc.invalidateQueries({ queryKey: hotelKeys.availabilityAll() }),
+  ]);
+}
+
+export function useCreateRoomTypeMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RoomTypeRequest) => hotel.createRoomType(api, body),
+    onSuccess: () => invalidateCatalog(qc),
+  });
+}
+
+/** Sends If-Match with `version` (the room type's version). */
+export function useUpdateRoomTypeMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body, version }: { id: string; body: RoomTypeRequest; version: number }) =>
+      hotel.updateRoomType(api, id, body, version),
+    onSuccess: () => invalidateCatalog(qc),
+  });
+}
+
+export function useCreateRoomMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RoomRequest) => hotel.createRoom(api, body),
+    onSuccess: () => invalidateCatalog(qc),
+  });
+}
+
+/** Sends If-Match with `version` (the room's version). */
+export function useUpdateRoomMutation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body, version }: { id: string; body: RoomRequest; version: number }) =>
+      hotel.updateRoom(api, id, body, version),
+    onSuccess: () => invalidateCatalog(qc),
+  });
+}
