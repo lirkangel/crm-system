@@ -19,6 +19,8 @@ import { ErrorNotice } from "../ErrorNotice";
 import { useCreateRoomTypeMutation, useUpdateRoomTypeMutation } from "../hooks";
 import type { RoomTypeRequest, RoomTypeView } from "../types";
 
+const LOCAL_FIELDS = ["code", "maxGuests", "nightlyRateGrossVnd"];
+
 interface Props {
   /** The room type to edit; undefined to create. */
   roomType?: RoomTypeView;
@@ -50,8 +52,15 @@ function RoomTypeForm({ roomType, onOpenChange, onReload }: Props) {
   const [error, setError] = useState<unknown>(null);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
+  // Server field name -> local input name (nameI18n and nameI18n.* are the Vietnamese name input).
+  const serverField =
+    error instanceof ApiError && error.field
+      ? error.field.startsWith("nameI18n")
+        ? "nameVi"
+        : LOCAL_FIELDS.find((f) => f === error.field)
+      : undefined;
   const fieldError = (name: string): string | undefined =>
-    localErrors[name] ?? (error instanceof ApiError && error.field === name ? describeError(error, t) : undefined);
+    localErrors[name] ?? (serverField === name ? describeError(error, t) : undefined);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -88,7 +97,7 @@ function RoomTypeForm({ roomType, onOpenChange, onReload }: Props) {
   };
 
   const pending = create.isPending || update.isPending;
-  const showBanner = error != null && !(error instanceof ApiError && error.field && !isVersionConflict(error));
+  const showBanner = error != null && (!serverField || isVersionConflict(error));
 
   return (
     <DialogContent aria-describedby={undefined}>
@@ -99,10 +108,14 @@ function RoomTypeForm({ roomType, onOpenChange, onReload }: Props) {
         {showBanner && (
           <ErrorNotice
             error={error}
-            onReload={() => {
-              onReload();
-              onOpenChange(false);
-            }}
+            onReload={
+              isVersionConflict(error)
+                ? () => {
+                    onReload();
+                    onOpenChange(false);
+                  }
+                : undefined
+            }
           />
         )}
         <div className="grid gap-1">

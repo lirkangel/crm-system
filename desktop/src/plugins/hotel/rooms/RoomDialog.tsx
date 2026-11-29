@@ -20,6 +20,8 @@ import { useCreateRoomMutation, useUpdateRoomMutation } from "../hooks";
 import type { RoomRequest, RoomTypeView, RoomView } from "../types";
 import { roomTypeName } from "./roomTypeName";
 
+const LOCAL_FIELDS = ["number", "roomTypeId", "floor"];
+
 interface Props {
   room?: RoomView;
   roomTypes: RoomTypeView[];
@@ -47,8 +49,12 @@ function RoomForm({ room, roomTypes, onOpenChange, onReload }: Props) {
   const [error, setError] = useState<unknown>(null);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
+  const serverField =
+    error instanceof ApiError && error.field
+      ? LOCAL_FIELDS.find((f) => f === error.field)
+      : undefined;
   const fieldError = (name: string): string | undefined =>
-    localErrors[name] ?? (error instanceof ApiError && error.field === name ? describeError(error, t) : undefined);
+    localErrors[name] ?? (serverField === name ? describeError(error, t) : undefined);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -75,7 +81,7 @@ function RoomForm({ room, roomTypes, onOpenChange, onReload }: Props) {
     }
   };
 
-  const showBanner = error != null && !(error instanceof ApiError && error.field && !isVersionConflict(error));
+  const showBanner = error != null && (!serverField || isVersionConflict(error));
 
   return (
     <DialogContent aria-describedby={undefined}>
@@ -86,10 +92,14 @@ function RoomForm({ room, roomTypes, onOpenChange, onReload }: Props) {
         {showBanner && (
           <ErrorNotice
             error={error}
-            onReload={() => {
-              onReload();
-              onOpenChange(false);
-            }}
+            onReload={
+              isVersionConflict(error)
+                ? () => {
+                    onReload();
+                    onOpenChange(false);
+                  }
+                : undefined
+            }
           />
         )}
         <div className="grid gap-1">

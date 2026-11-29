@@ -106,4 +106,70 @@ describe("RoomsPage", () => {
     await u.click(within(alert).getByRole("button", { name: "Tải lại" }));
     await waitFor(() => expect(vi.mocked(hotel.listRooms).mock.calls.length).toBeGreaterThan(before));
   });
+
+  it("room_dialog_unmapped_field_error_shows_banner_without_reload", async () => {
+    user(["hotel.rooms.read", "hotel.rooms.manage"]);
+    vi.mocked(hotel.updateRoom).mockRejectedValue(
+      new ApiError(400, "VALIDATION", "bad", null, "unexpected field problem", "mystery"),
+    );
+    const u = userEvent.setup();
+    renderPage();
+    await screen.findByText("101");
+
+    await u.click(within(screen.getByRole("table", { name: "Phòng" })).getByRole("button", { name: "Sửa" }));
+    await u.click(screen.getByRole("button", { name: "Lưu" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("unexpected field problem");
+    expect(within(alert).queryByRole("button", { name: "Tải lại" })).not.toBeInTheDocument();
+  });
+
+  it("room_type_create_sends_whole_number_rate", async () => {
+    user(["hotel.rooms.read", "hotel.rooms.manage"]);
+    vi.mocked(hotel.createRoomType).mockResolvedValue(deluxe);
+    const u = userEvent.setup();
+    renderPage();
+    await screen.findByText("101");
+
+    await u.click(screen.getByRole("button", { name: "Thêm loại phòng" }));
+    await u.type(screen.getByLabelText("Mã"), "STD");
+    await u.type(screen.getByLabelText("Tên (tiếng Việt)"), "Tiêu chuẩn");
+    await u.type(screen.getByLabelText("Giá mỗi đêm"), "1200000");
+    await u.click(screen.getByRole("button", { name: "Lưu" }));
+
+    await waitFor(() =>
+      expect(hotel.createRoomType).toHaveBeenCalledWith(
+        { marker: "api" },
+        { code: "STD", nameI18n: { vi: "Tiêu chuẩn" }, maxGuests: 2, nightlyRateGrossVnd: 1_200_000, active: true },
+      ),
+    );
+  });
+
+  it("room_type_unmapped_name_field_shows_inline_and_edit_conflict_reloads", async () => {
+    user(["hotel.rooms.read", "hotel.rooms.manage"]);
+    vi.mocked(hotel.updateRoomType).mockRejectedValueOnce(
+      new ApiError(400, "VALIDATION", "bad", null, "name is too long", "nameI18n.vi"),
+    );
+    vi.mocked(hotel.updateRoomType).mockRejectedValueOnce(new ApiError(409, "CONFLICT", "conflict"));
+    const u = userEvent.setup();
+    renderPage();
+    await screen.findByText("101");
+
+    await u.click(within(screen.getByRole("table", { name: "Loại phòng" })).getByRole("button", { name: "Sửa" }));
+    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(await screen.findByText("name is too long")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(hotel.updateRoomType).toHaveBeenLastCalledWith(
+      { marker: "api" },
+      "t1",
+      { code: "DLX", nameI18n: { vi: "Phòng Deluxe", en: "Deluxe" }, maxGuests: 3, nightlyRateGrossVnd: 1_500_000, active: true },
+      4,
+    );
+    const alert = await screen.findByRole("alert");
+    const before = vi.mocked(hotel.listRoomTypes).mock.calls.length;
+    await u.click(within(alert).getByRole("button", { name: "Tải lại" }));
+    await waitFor(() => expect(vi.mocked(hotel.listRoomTypes).mock.calls.length).toBeGreaterThan(before));
+  });
 });
