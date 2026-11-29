@@ -211,8 +211,6 @@ A clinic books appointments for patients (name, phone and date of birth are requ
 7. The network path is Cloudflare Tunnel public hostname `nhakhoa.mathisterben.org` to `http://10.0.0.11:80` (Nginx Proxy Manager), whose proxy host for it forwards to `10.0.0.7:30084` (the guest-web NodePort). NPM must forward the original Host header (it does by default): Host now selects the site, so a rewritten Host gets 404. Set guest-web `REAL_IP_FROM=10.0.0.11/32` (NPM's address) and `externalTrafficPolicy: Local` on the guest-web Service (Tailscale clients also appear as 10.0.0.11: known, accepted).
 8. Cloudflare: a cache bypass rule for `/api/*` on that hostname, and Rocket Loader, Email Obfuscation and Web Analytics turned off (they rewrite or inject scripts and break the page's CSP).
 
-**If the calendar is flooded** (abuse): set `DENTAL_BOOKING_ENABLED` to false and restart, then decline the junk requests through the staff API, or with a reviewed SQL update setting `status = 'DECLINED'` and `decided_at = now()` on `dental.booking_request`.
-
 Check afterwards that `https://nhakhoa.mathisterben.org/api/v1/plugins/hotel/public/checkin` is 404 and that a link made for a booked appointment opens.
 
 **Staff endpoints** (all under `/api/v1/plugins/dental`):
@@ -286,6 +284,8 @@ Audit events: `BOOKING_REQUEST_CONFIRM`, `BOOKING_REQUEST_DECLINE`, `BOOKING_NOT
 5. `DENTAL_BOOKING_ENABLED=true` together with `DENTAL_PUBLIC_ENABLED=true`. **Not before steps 1 and 2.**
 
 Check afterwards that `https://nhakhoa.mathisterben.org/dat-lich` loads and shows free times. `scripts/smoke-guest-checkin.sh` checks that, while the switch is off, the booking paths are 404 through nginx (dental and hotel hosts) and directly on the server, and that `/dat-lich` is the SPA.
+
+**If the calendar is flooded** (abuse): set `DENTAL_BOOKING_ENABLED` to false and restart, then decline the junk requests through the staff API, or with a reviewed SQL update setting `status = 'DECLINED'` and `decided_at = now()`, `version = version + 1` on `dental.booking_request`.
 
 ## License
 
