@@ -23,6 +23,8 @@
       "roles": "Roles"
     },
     "hotel": {
+      "frontDesk": "Front desk",
+      "reservations": "Reservations",
       "rooms": "Rooms",
       "guests": "Guests"
     }
@@ -78,6 +80,37 @@
     "unknown": "Something went wrong. Please try again."
   },
   "hotel": {
+    "status": {
+      "CONFIRMED": "Confirmed",
+      "CHECKED_IN": "In house",
+      "CHECKED_OUT": "Checked out",
+      "CANCELLED": "Cancelled"
+    },
+    "frontDesk": {
+      "title": "Front desk",
+      "arrivals": "Arrivals",
+      "inHouse": "In-house",
+      "departures": "Departures",
+      "date": "Date",
+      "newReservation": "New reservation",
+      "empty": "No reservations",
+      "late": "Late",
+      "overdue": "Overdue for check-out",
+      "preArrival": "Submitted online ({{count}})"
+    },
+    "reservations": {
+      "title": "Reservations",
+      "from": "From",
+      "to": "To",
+      "empty": "No reservations",
+      "invalidRange": "Pick a valid date range (from must not be after to)",
+      "code": "Code",
+      "guest": "Guest",
+      "room": "Room",
+      "dates": "Stay",
+      "adults": "Adults",
+      "status": "Status"
+    },
     "rooms": {
       "typesTitle": "Room types",
       "roomsTitle": "Rooms",

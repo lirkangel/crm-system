@@ -23,6 +23,8 @@
       "roles": "Vai trò"
     },
     "hotel": {
+      "frontDesk": "Lễ tân",
+      "reservations": "Đặt phòng",
       "rooms": "Phòng",
       "guests": "Khách"
     }
@@ -78,6 +80,37 @@
     "unknown": "Đã xảy ra lỗi. Vui lòng thử lại."
   },
   "hotel": {
+    "status": {
+      "CONFIRMED": "Đã xác nhận",
+      "CHECKED_IN": "Đang ở",
+      "CHECKED_OUT": "Đã trả phòng",
+      "CANCELLED": "Đã hủy"
+    },
+    "frontDesk": {
+      "title": "Lễ tân",
+      "arrivals": "Đến hôm nay",
+      "inHouse": "Đang lưu trú",
+      "departures": "Trả phòng",
+      "date": "Ngày",
+      "newReservation": "Đặt phòng mới",
+      "empty": "Không có đặt phòng nào",
+      "late": "Đến muộn",
+      "overdue": "Quá hạn trả phòng",
+      "preArrival": "Đã khai báo online ({{count}})"
+    },
+    "reservations": {
+      "title": "Đặt phòng",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "empty": "Không có đặt phòng nào",
+      "invalidRange": "Chọn khoảng ngày hợp lệ (từ ngày không sau đến ngày)",
+      "code": "Mã",
+      "guest": "Khách",
+      "room": "Phòng",
+      "dates": "Ngày ở",
+      "adults": "Người lớn",
+      "status": "Trạng thái"
+    },
     "rooms": {
       "typesTitle": "Loại phòng",
       "roomsTitle": "Phòng",
