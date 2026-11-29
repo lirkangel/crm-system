@@ -13,7 +13,9 @@ import { ErrorNotice } from "../ErrorNotice";
 import { usePreArrivalGuests, useReservation } from "../hooks";
 import { displayDate } from "../today";
 import { CancelDialog } from "./CancelDialog";
+import { FolioSection } from "../folio/FolioSection";
 import { CheckInDialog } from "./CheckInDialog";
+import { CheckOutControls } from "./CheckOutControls";
 import { OnlineCheckinSection } from "./OnlineCheckinSection";
 import { StayGuestsSection } from "./StayGuestsSection";
 import { UndoCheckInDialog } from "./UndoCheckInDialog";
@@ -123,7 +125,7 @@ export function ReservationPage() {
             {t("hotel.checkIn.undo")}
           </Button>
         )}
-        {/* Task 9: Check-out controls (CHECKED_IN), undo check-out. */}
+        <CheckOutControls reservation={r} />
         {canCancel && (
           <Button type="button" variant="destructive" onClick={() => setCancelOpen(true)}>
             {t("hotel.detail.cancel")}
@@ -145,7 +147,7 @@ export function ReservationPage() {
           }
         />
       )}
-      {/* Task 9: <FolioSection reservationId={id} /> goes here. */}
+      <FolioSection reservationId={id} />
 
       <CancelDialog reservation={r} open={cancelOpen} onOpenChange={setCancelOpen} />
       {checkInOpen && canCheckIn && (
