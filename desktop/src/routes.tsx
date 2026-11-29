@@ -8,6 +8,8 @@ import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { Dashboard } from "@/pages/Dashboard";
 import { RolesPage } from "@/pages/admin/RolesPage";
 import { UsersPage } from "@/pages/admin/UsersPage";
+import { pluginRoutes } from "@/plugins/pluginRoutes";
+import { plugins } from "@/plugins/registry";
 
 /**
  * Application route table. Mounted inside a router + AuthProvider by App.
@@ -61,6 +63,7 @@ export function AppRoutes() {
             </RouteErrorBoundary>
           }
         />
+        {pluginRoutes(plugins)}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

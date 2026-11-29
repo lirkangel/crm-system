@@ -9,6 +9,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { SyncStatusPill } from "@/components/layout/SyncStatusPill";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { plugins } from "@/plugins/registry";
 
 interface NavItem {
   to: string;
@@ -29,7 +30,7 @@ export function AppShell() {
   const { logout } = useAuth();
   const { currentUser } = useCurrentUser();
 
-  const visibleNavItems = navItems.filter(
+  const visibleNavItems = [...navItems, ...plugins.flatMap((p) => p.nav)].filter(
     (item) => !item.permission || hasPermission(currentUser, item.permission),
   );
 
@@ -59,10 +60,7 @@ export function AppShell() {
             <SyncStatusPill />
             <LanguageToggle />
             {currentUser && (
-              <span
-                data-testid="user-display"
-                className="text-muted-foreground text-sm"
-              >
+              <span data-testid="user-display" className="text-muted-foreground text-sm">
                 {currentUser.username}
               </span>
             )}
