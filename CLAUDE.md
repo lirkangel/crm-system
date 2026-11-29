@@ -32,6 +32,8 @@ Two artifacts from one repo: a **Spring Boot server** (deployed to home-lab k8s)
 
 - `.github/workflows/release.yml` builds Tauri binaries on `v*.*.*` tags → **GitHub Releases**.
 
+- Desktop plugin screens live in `desktop/src/plugins/<id>/` (registered in `registry.ts`, routed by `pluginRoutes.tsx`); they are online-first via react-query, the Rust cache/sync is not wired to them yet. Design briefs for claude.ai/design: `docs/design-prompts/`.
+
 ## Homelab infra it uses (full map: kronos-homelab repo CLAUDE.md)
 
 - **k8s:** Talos node `10.0.0.7`; kubeconfig `~/.kube/talos-homelab.kubeconfig`

@@ -14,7 +14,7 @@ crm-system/
 └── desktop/                # Tauri 2 + React 18 — thin desktop client installed on workstations
 ```
 
-**Server Pack** runs on a dedicated on-premises machine and is shared across all workstations. **Desktop Client** connects to the server, caches data locally in SQLite, and syncs via WebSocket with HTTP polling fallback.
+**Server Pack** runs on a dedicated on-premises machine and is shared across all workstations. **Desktop Client** connects to the server. It has a Rust SQLite cache and WebSocket/polling sync layer, but the screens are online-first for now (they read and write through the server and do not use the cache yet).
 
 ## Tech Stack
 
@@ -129,7 +129,7 @@ The platform is Vietnamese-first (`vi-VN`): DD/MM/YYYY dates, VND currency (dot-
 
 ## Status
 
-> **Active development** — Foundation platform and plugin runtime complete. Hotel PMS Tier 1 on the server: the booking slice (rooms, guests, availability, reservations) and the stay slice (check-in, folio, check-out, front-desk lists; plugin 0.2.0) the CCCD scan (plugin 0.3.0) and guest online check-in (plugin 0.4.0, `guest-web/`) are done; the dental plugin has pre-visit forms (0.1.0) and an online booking form (0.2.0, server and `guest-web/` page; the desktop screens are next).
+> **Active development** — Foundation platform and plugin runtime complete. Hotel PMS Tier 1 on the server: the booking slice (rooms, guests, availability, reservations) and the stay slice (check-in, folio, check-out, front-desk lists; plugin 0.2.0) the CCCD scan (plugin 0.3.0) and guest online check-in (plugin 0.4.0, `guest-web/`) are done; the dental plugin has pre-visit forms (0.1.0) and an online booking form (0.2.0, server and `guest-web/` page). The desktop hotel front desk is done (online-first); the dental desktop screens are next.
 
 ### What's working
 
@@ -140,11 +140,12 @@ The platform is Vietnamese-first (`vi-VN`): DD/MM/YYYY dates, VND currency (dot-
 | Audit log | Hash-chained event log (SHA-256, tamper-detectable) |
 | Desktop shell | Tauri 2, login UI, auth context + route guards, token refresh interceptor |
 | Admin UI | Permission-aware nav, Users list page (requires `core.users.read`) |
+| Desktop hotel front desk | Plugin screens under `desktop/src/plugins/hotel/`, permission-gated and online-first (`@tanstack/react-query`): Front desk (arrivals, in-house, departures), reservations list, new reservation (4 steps), reservation detail (stay guests, identity correction, ID photo, online check-in link and submissions, check-in with CCCD scan or online-submission prefill, folio with charges, payments and voids, check-out and undo, cancel), rooms, guests. Not yet: offline cache use, folio printing (no server endpoint), dental screens |
 | i18n | Vietnamese default, English toggle (VI/EN string bundles) |
 | Plugin runtime | Per-plugin classloader + Spring child context, routes under `/api/v1/plugins/{route}`, plugin permissions, per-plugin failure isolation |
 | Hotel plugin (server) | Room types and rooms, guests with accent-insensitive search, availability search, create/view/list/cancel reservations; double booking impossible (Postgres exclusion constraint) |
 | Hotel plugin 0.2.0 (server) | Booking source (walk-in, phone, OTA with channel and reference); check-in with one identity record per adult and same-type room swap; same-day undo and identity corrections; folio with extra charges, payments (cash, card, transfer, OTA prepayment) and voids, balance never below zero; check-out only at zero balance; arrivals, in-house and departures lists with late/overdue flags; a checked-in room stays blocked until check-out |
-| Tests | 86 frontend (Vitest + RTL); backend via Testcontainers (see "Run server tests") |
+| Tests | 207 frontend (Vitest + RTL); backend via Testcontainers (see "Run server tests") |
 
 **Hotel 0.2.0 permissions** (new keys, granted to `admin` on first load; there is no receptionist role yet): `hotel.stays.checkin` (check-in, undo check-in, identity corrections), `hotel.stays.checkout`, `hotel.stays.read` (the identity records, which are personal data), `hotel.folio.read`, `hotel.folio.charge` (add and void charges), `hotel.folio.pay` (add and void payments). The front-desk lists use `hotel.reservations.read`. **Admins must log in again after upgrading to receive them.** Upgrading means replacing `hotel-0.1.0-plugin.zip` with `hotel-0.2.0-plugin.zip` (the server image already does); the V2 migration runs at startup and leaves slice-1 reservations as they were.
 
