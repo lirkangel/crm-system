@@ -23,6 +23,8 @@ export function describeError(err: unknown, t: TFunction): string {
       const localised = t(`errors.codes.${err.code}`, { defaultValue: "" });
       if (localised) return localised;
     }
+    // A server failure's detail (or the bare HTTP status text) is English and says nothing useful to the desk.
+    if (err.status >= 500) return t("errors.server");
     return err.detail?.trim() || err.message?.trim() || t("errors.unknown");
   }
   // fetch rejects with a TypeError when the server can't be reached

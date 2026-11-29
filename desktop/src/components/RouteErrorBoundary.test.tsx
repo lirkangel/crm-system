@@ -8,6 +8,8 @@ import { RouteErrorBoundary } from "./RouteErrorBoundary";
 
 let shouldThrow = true;
 
+const swallowExpectedError = (event: ErrorEvent) => event.preventDefault();
+
 function Flaky() {
   if (shouldThrow) {
     throw new Error("boom");
@@ -31,9 +33,13 @@ describe("RouteErrorBoundary", () => {
     await i18n.changeLanguage("vi");
     // React logs caught render errors to the console — silence the expected noise.
     vi.spyOn(console, "error").mockImplementation(() => {});
+    // React (dev) also rethrows the render error as an uncaught window error, which jsdom prints with its stack
+    // unless the error event is cancelled.
+    window.addEventListener("error", swallowExpectedError);
   });
 
   afterEach(() => {
+    window.removeEventListener("error", swallowExpectedError);
     vi.restoreAllMocks();
   });
 

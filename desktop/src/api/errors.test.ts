@@ -43,8 +43,37 @@ describe("describeError", () => {
       describeError(new ApiError(400, "HOTEL_INVALID_STAY", "m", undefined, "Check-out too early"), t),
     ).toBe("Check-out too early");
     expect(describeError(new ApiError(400, "X", "Plain message"), t)).toBe("Plain message");
-    expect(describeError(new ApiError(500, null, ""), t)).toBe("errors.unknown");
+    expect(describeError(new ApiError(418, null, ""), t)).toBe("errors.unknown");
     expect(describeError("weird", t)).toBe("errors.unknown");
+  });
+
+  it("server_failures_get_a_localised_message_not_the_status_text", () => {
+    expect(describeError(new ApiError(500, null, "Internal Server Error"), t)).toBe("errors.server");
+    expect(describeError(new ApiError(502, null, "Bad Gateway"), t)).toBe("errors.server");
+    expect(describeError(new ApiError(503, "SOMETHING", "m", undefined, "Down for maintenance"), t)).toBe(
+      "errors.server",
+    );
+  });
+
+  it("foundation_codes_are_localised", async () => {
+    const { default: i18n } = await import("@/i18n");
+    await i18n.changeLanguage("vi");
+    const real = i18n.t.bind(i18n) as TFunction;
+    expect(describeError(new ApiError(400, "VALIDATION_ERROR", "Request validation failed"), real)).toBe(
+      "Dữ liệu gửi lên không hợp lệ. Hãy kiểm tra lại các trường.",
+    );
+    expect(describeError(new ApiError(400, "BAD_REQUEST", "Invalid request"), real)).toBe(
+      "Yêu cầu không hợp lệ. Hãy kiểm tra lại thông tin rồi thử lại.",
+    );
+    expect(describeError(new ApiError(413, "PAYLOAD_TOO_LARGE", "Upload is too large"), real)).toBe(
+      "Tệp quá lớn. Ảnh phải nhỏ hơn 10 MB.",
+    );
+    expect(describeError(new ApiError(500, "INTERNAL_ERROR", "An unexpected error occurred"), real)).toBe(
+      "Máy chủ gặp lỗi. Vui lòng thử lại sau giây lát.",
+    );
+    expect(describeError(new ApiError(500, null, "Internal Server Error"), real)).toBe(
+      "Máy chủ đang gặp sự cố. Vui lòng thử lại sau giây lát.",
+    );
   });
 
   it("network_error_message", () => {

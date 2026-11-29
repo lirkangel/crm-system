@@ -45,8 +45,15 @@ describe("ApiProvider", () => {
       useApi();
       return null;
     }
+    // The throw is the point of the test: keep React's error log and jsdom's uncaught-error report out of the output.
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => render(<Bare />)).toThrow(/ApiProvider/);
-    spy.mockRestore();
+    const swallow = (event: ErrorEvent) => event.preventDefault();
+    window.addEventListener("error", swallow);
+    try {
+      expect(() => render(<Bare />)).toThrow(/ApiProvider/);
+    } finally {
+      window.removeEventListener("error", swallow);
+      spy.mockRestore();
+    }
   });
 });

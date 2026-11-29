@@ -20,6 +20,10 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    // Tauri loads the bundle from disk, not over a network, so one ~510 kB chunk costs no download time. The limit
+    // is raised a little above today's size to keep the warning useful; route-level lazy loading belongs with the
+    // dental slice, when a second plugin makes splitting pay.
+    chunkSizeWarningLimit: 700,
   },
   test: {
     environment: "jsdom",
