@@ -76,6 +76,9 @@ describe("FolioSection", () => {
     const balance = screen.getByTestId("folio-balance");
     expect(balance).toHaveTextContent("1.650.000 ₫");
     expect(balance.className).toMatch(/destructive/);
+    // Totals: the voided 70.000 is excluded from the charges total.
+    expect(screen.getByText("Tổng phí phát sinh").nextElementSibling).toHaveTextContent("150.000 ₫");
+    expect(screen.getByText("Tổng thanh toán").nextElementSibling).toHaveTextContent("500.000 ₫");
     // The voided charge is struck through and keeps its reason.
     expect(screen.getByText("Giặt ủi").closest("tr")?.className).toMatch(/line-through/);
     expect(screen.getByText(/nhầm/)).toBeInTheDocument();
@@ -86,6 +89,21 @@ describe("FolioSection", () => {
     renderSection();
     await screen.findByText("Minibar");
     expect(screen.getByTestId("folio-balance").className).not.toMatch(/destructive/);
+  });
+
+  it("balance_not_highlighted_for_cancelled", async () => {
+    vi.mocked(hotel.getFolio).mockResolvedValue({ ...FOLIO, status: "CANCELLED" });
+    renderSection();
+    await screen.findByText("Minibar");
+    expect(screen.getByTestId("folio-balance").className).not.toMatch(/destructive/);
+  });
+
+  it("void_charge_disabled_when_it_would_overpay", async () => {
+    vi.mocked(hotel.getFolio).mockResolvedValue({ ...FOLIO, balanceGrossVnd: 100000 });
+    renderSection();
+    const btn = await screen.findByRole("button", { name: "Hủy khoản phí Minibar" });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute("title", expect.stringContaining("hủy thanh toán trước"));
   });
 
   it("add_charge_posts_exact_amount", async () => {
@@ -241,6 +259,6 @@ describe("FolioSection", () => {
     await u.type(within(dialog).getByLabelText("Mô tả"), "x");
     await u.type(within(dialog).getByLabelText("Số tiền"), "1000");
     await u.click(within(dialog).getByRole("button", { name: "Thêm" }));
-    expect(await within(dialog).findByText("Stay is not checked in")).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Trạng thái hiện tại của đặt phòng không cho phép/)).toBeInTheDocument();
   });
 });

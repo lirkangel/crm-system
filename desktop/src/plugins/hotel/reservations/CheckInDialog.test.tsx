@@ -244,7 +244,7 @@ describe("CheckInDialog", () => {
     await fillBlock(u, 1, "A1", "One");
     await fillBlock(u, 2, "A2", "Two");
     await u.click(screen.getByRole("button", { name: "Nhận phòng" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Check-in is possible from 2026-11-30");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Chưa đến hoặc đã quá ngày nhận phòng");
     expect(onDone).not.toHaveBeenCalled();
   });
 

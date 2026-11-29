@@ -256,7 +256,7 @@ describe("ReservationPage", () => {
     await u.click(await screen.findByRole("button", { name: "Hoàn tác nhận phòng" }));
     const dialog = await screen.findByRole("dialog");
     await u.click(within(dialog).getByRole("button", { name: "Hoàn tác nhận phòng" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("only be undone on the day");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Trạng thái hiện tại của đặt phòng không cho phép thao tác này");
   });
 
   it("undo_check_in_hidden_without_permission", async () => {

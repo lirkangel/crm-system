@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -37,6 +37,7 @@ export function VoidDialog({ reservationId, target, onClose }: Props) {
   const [reason, setReason] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const busy = useRef(false);
   const pending = voidCharge.isPending || voidPayment.isPending;
 
   const serverField = serverFieldOf(error, ["reason"]);
@@ -44,13 +45,14 @@ export function VoidDialog({ reservationId, target, onClose }: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (pending) return;
+    if (busy.current) return;
     if (!reason.trim()) {
       setLocalError(t("hotel.folio.reasonRequired"));
       return;
     }
     setLocalError(null);
     setError(null);
+    busy.current = true;
     const body = { reason: reason.trim() };
     try {
       if (target.kind === "charge") {
@@ -62,6 +64,8 @@ export function VoidDialog({ reservationId, target, onClose }: Props) {
       onClose();
     } catch (err) {
       setError(err);
+    } finally {
+      busy.current = false;
     }
   };
 

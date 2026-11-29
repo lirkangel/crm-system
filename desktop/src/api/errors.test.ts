@@ -5,7 +5,9 @@ import { ApiError } from "./client";
 import { describeError, isVersionConflict } from "./errors";
 
 // Echo the key so assertions are about which message was chosen.
-const t = ((key: string) => key) as unknown as TFunction;
+const MAPPED = new Set(["errors.codes.HOTEL_BALANCE_DUE"]);
+const t = ((key: string, opts?: { defaultValue?: string }) =>
+  key.startsWith("errors.codes.") && !MAPPED.has(key) ? (opts?.defaultValue ?? key) : key) as unknown as TFunction;
 
 describe("describeError", () => {
   it("maps_version_conflict", () => {
@@ -29,6 +31,11 @@ describe("describeError", () => {
     expect(describeError(new ApiError(401, "AUTH_REFRESH_FAILED", "Session expired"), t)).toBe(
       "errors.sessionExpired",
     );
+  });
+
+  it("maps_known_business_codes_over_server_detail", () => {
+    const err = new ApiError(409, "HOTEL_BALANCE_DUE", "m", undefined, "balance due: 5 VND");
+    expect(describeError(err, t)).toBe("errors.codes.HOTEL_BALANCE_DUE");
   });
 
   it("falls_back_to_server_detail", () => {

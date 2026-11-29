@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+
+import { ApiError } from "@/api/client";
 
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
@@ -15,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatVnd } from "@/lib/format/currency";
 import { ErrorNotice } from "../ErrorNotice";
+import { hotelKeys } from "../keys";
 import { useCheckOutMutation, useFolio, useUndoCheckOutMutation } from "../hooks";
 import type { ReservationView } from "../types";
 
@@ -23,6 +27,11 @@ import type { ReservationView } from "../types";
  * than a day is surely past it, so only those hide the button. Anything else is decided (and explained) by the server.
  */
 const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function withinUndoWindow(checkedOutAt: string | null): boolean {
+  const at = checkedOutAt ? Date.parse(checkedOutAt) : NaN;
+  return Number.isFinite(at) && Date.now() - at <= UNDO_WINDOW_MS;
+}
 
 /** Check-out (zero balance only) and undo check-out, for the reservation action bar. */
 export function CheckOutControls({ reservation }: { reservation: ReservationView }) {
@@ -33,13 +42,11 @@ export function CheckOutControls({ reservation }: { reservation: ReservationView
   const checkedIn = reservation.status === "CHECKED_IN";
   const folio = useFolio(reservation.id, checkedIn && canCheckOut && canReadFolio);
   const [action, setAction] = useState<"checkout" | "undo" | null>(null);
-  const [mountedAt] = useState(() => Date.now()); // render-time clock for the undo window
 
   if (!canCheckOut) return null;
 
   if (reservation.status === "CHECKED_OUT") {
-    const at = reservation.checkedOutAt ? Date.parse(reservation.checkedOutAt) : NaN;
-    if (!Number.isFinite(at) || mountedAt - at > UNDO_WINDOW_MS) return null;
+    if (!withinUndoWindow(reservation.checkedOutAt)) return null;
     return (
       <>
         <Button type="button" variant="outline" onClick={() => setAction("undo")}>
@@ -89,12 +96,15 @@ function ConfirmDialog({
   const { t } = useTranslation();
   const checkOut = useCheckOutMutation();
   const undo = useUndoCheckOutMutation();
+  const qc = useQueryClient();
   const [error, setError] = useState<unknown>(null);
+  const busy = useRef(false);
   const pending = checkOut.isPending || undo.isPending;
   const undoing = kind === "undo";
 
   const confirm = async () => {
-    if (pending) return;
+    if (busy.current) return;
+    busy.current = true;
     setError(null);
     try {
       await (undoing ? undo : checkOut).mutateAsync({ reservationId: reservation.id });
@@ -102,6 +112,12 @@ function ConfirmDialog({
       onClose();
     } catch (err) {
       setError(err);
+      // A refused check-out means the balance we showed was stale.
+      if (err instanceof ApiError && err.code === "HOTEL_BALANCE_DUE") {
+        void qc.invalidateQueries({ queryKey: hotelKeys.folio(reservation.id) });
+      }
+    } finally {
+      busy.current = false;
     }
   };
 
@@ -114,7 +130,14 @@ function ConfirmDialog({
             {t(undoing ? "hotel.checkout.undoBody" : "hotel.checkout.body", { code: reservation.code })}
           </DialogDescription>
         </DialogHeader>
-        {error != null && <ErrorNotice error={error} />}
+        {error != null &&
+          (undoing && error instanceof ApiError && error.code === "HOTEL_INVALID_STATE" ? (
+            <p role="alert" className="text-destructive rounded-md border p-3 text-sm">
+              {t("hotel.checkout.undoWindow")}
+            </p>
+          ) : (
+            <ErrorNotice error={error} />
+          ))}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             {t(undoing ? "hotel.checkout.undoKeep" : "hotel.checkout.keep")}

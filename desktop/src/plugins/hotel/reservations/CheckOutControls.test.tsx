@@ -121,7 +121,22 @@ describe("CheckOutControls", () => {
     await u.click(await screen.findByRole("button", { name: "Trả phòng" }));
     const dialog = await screen.findByRole("dialog");
     await u.click(within(dialog).getByRole("button", { name: "Xác nhận trả phòng" }));
-    expect(await within(dialog).findByText("balance due: 5 VND")).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Không thể trả phòng khi số dư chưa bằng 0/)).toBeInTheDocument();
+    expect(within(dialog).queryByText("balance due: 5 VND")).not.toBeInTheDocument();
+    // The stale zero balance is refetched.
+    await waitFor(() => expect(hotel.getFolio).toHaveBeenCalledTimes(2));
+  });
+
+  it("undo_refusal_is_localised", async () => {
+    const u = userEvent.setup();
+    vi.mocked(hotel.undoCheckOut).mockRejectedValue(
+      new ApiError(409, "HOTEL_INVALID_STATE", "x", undefined, "Check-out can only be undone on the day it happened (2026-11-29)"),
+    );
+    renderControls({ ...RES, status: "CHECKED_OUT", checkedOutAt: new Date(Date.now() - 3600_000).toISOString() });
+    await u.click(screen.getByRole("button", { name: "Hoàn tác trả phòng" }));
+    const dialog = await screen.findByRole("dialog");
+    await u.click(within(dialog).getByRole("button", { name: "Hoàn tác trả phòng" }));
+    expect(await within(dialog).findByText("Chỉ có thể hoàn tác trả phòng trong ngày trả phòng.")).toBeInTheDocument();
   });
 
   it("no_checkout_permission_shows_nothing", async () => {

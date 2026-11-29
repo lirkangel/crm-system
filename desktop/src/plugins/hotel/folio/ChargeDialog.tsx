@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -27,18 +27,20 @@ export function ChargeDialog({ reservationId, onClose }: Props) {
   const [amount, setAmount] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
+  const busy = useRef(false);
 
   const serverField = serverFieldOf(error, FIELDS);
   const fieldError = (name: string) => errors[name] ?? (serverField === name ? describeError(error, t) : undefined);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (add.isPending) return;
+    if (busy.current) return;
     const errs: Record<string, string> = {};
     if (!description.trim()) errs.description = t("hotel.folio.required");
     if (amount == null) errs.amountGrossVnd = t("hotel.folio.invalidAmount");
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
+    busy.current = true;
     setError(null);
     try {
       await add.mutateAsync({
@@ -49,6 +51,8 @@ export function ChargeDialog({ reservationId, onClose }: Props) {
       onClose();
     } catch (err) {
       setError(err);
+    } finally {
+      busy.current = false;
     }
   };
 

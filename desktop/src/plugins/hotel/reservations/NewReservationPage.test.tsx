@@ -158,7 +158,7 @@ describe("NewReservationPage", () => {
     await pickRoomAndGuest(u);
     vi.mocked(hotel.getAvailability).mockClear();
     await u.click(screen.getByRole("button", { name: "Tạo đặt phòng" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Room 101 is already booked");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Phòng đã có đặt phòng khác trong thời gian này");
     expect(screen.getByText("Phòng Deluxe")).toBeInTheDocument();
     await waitFor(() => expect(hotel.getAvailability).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "Tạo đặt phòng" })).not.toBeInTheDocument();

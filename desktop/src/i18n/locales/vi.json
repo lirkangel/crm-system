@@ -77,7 +77,34 @@
     "notFound": "Không tìm thấy mục được yêu cầu.",
     "network": "Không thể kết nối máy chủ. Hãy kiểm tra kết nối và thử lại.",
     "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-    "unknown": "Đã xảy ra lỗi. Vui lòng thử lại."
+    "unknown": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "codes": {
+      "HOTEL_INVALID_STAY": "Ngày lưu trú không hợp lệ: ngày trả phải sau ngày nhận và thời gian lưu trú phải trong giới hạn.",
+      "HOTEL_TOO_MANY_GUESTS": "Số người lớn vượt quá sức chứa của loại phòng.",
+      "HOTEL_ROOM_NOT_BOOKABLE": "Phòng đang ngừng hoạt động hoặc loại phòng không còn được bán.",
+      "HOTEL_ROOM_UNAVAILABLE": "Phòng đã có đặt phòng khác trong thời gian này.",
+      "HOTEL_NOT_FOUND": "Không tìm thấy mục được yêu cầu.",
+      "HOTEL_ALREADY_CANCELLED": "Đặt phòng này đã được hủy.",
+      "HOTEL_DUPLICATE": "Mã hoặc số này đã được sử dụng.",
+      "HOTEL_VERSION_REQUIRED": "Thiếu phiên bản bản ghi. Hãy tải lại rồi thử lại.",
+      "HOTEL_INVALID_QUERY": "Tham số tìm kiếm không hợp lệ.",
+      "HOTEL_INVALID_GUEST": "Thông tin khách không hợp lệ (tên, số điện thoại hoặc email).",
+      "HOTEL_ROOM_OCCUPIED": "Phòng đang có một lượt lưu trú khác chưa trả phòng.",
+      "HOTEL_PAYMENTS_ON_FOLIO": "Đặt phòng còn khoản thanh toán chưa hủy nên không thể hủy. Hãy hủy các thanh toán trước.",
+      "HOTEL_INVALID_STATE": "Trạng thái hiện tại của đặt phòng không cho phép thao tác này. Hãy tải lại để xem trạng thái mới nhất.",
+      "HOTEL_NOT_CHECKIN_DAY": "Chưa đến hoặc đã quá ngày nhận phòng của đặt phòng này.",
+      "HOTEL_BALANCE_DUE": "Không thể trả phòng khi số dư chưa bằng 0. Hãy thanh toán đủ trước.",
+      "HOTEL_OVERPAYMENT": "Thao tác này làm tổng thanh toán vượt quá số tiền phải trả. Hãy hủy bớt thanh toán trước.",
+      "HOTEL_INVALID_ID_DOC": "Giấy tờ tùy thân không hợp lệ (số, họ tên, ngày sinh, quốc tịch hoặc địa chỉ).",
+      "HOTEL_INVALID_PAYMENT": "Khoản thanh toán hoặc khoản phí không hợp lệ (số tiền, phương thức hoặc kênh OTA).",
+      "HOTEL_INVALID_SOURCE": "Nguồn đặt phòng không khớp với kênh OTA.",
+      "HOTEL_SCAN_UNREADABLE": "Không đọc được ảnh hoặc mã QR của CCCD. Hãy chụp lại.",
+      "HOTEL_SCAN_UNSUPPORTED": "Chỉ hỗ trợ ảnh JPEG hoặc PNG.",
+      "HOTEL_SCAN_MISMATCH": "Ảnh quét không khớp với hồ sơ giấy tờ đã liên kết.",
+      "HOTEL_SCAN_LIMIT": "Đặt phòng đã đạt số ảnh quét tối đa.",
+      "HOTEL_SCAN_BUSY": "Hệ thống đang bận đọc mã QR. Hãy thử lại sau giây lát.",
+      "HOTEL_CHECKIN_CLOSED": "Check-in trực tuyến đã đóng: liên kết đã hết hạn hoặc đặt phòng không còn ở trạng thái đã xác nhận."
+    }
   },
   "hotel": {
     "status": {
@@ -320,7 +347,7 @@
       "paymentAdded": "Đã thêm thanh toán",
       "voidChargeLabel": "Hủy khoản phí {{name}}",
       "voidPaymentLabel": "Hủy thanh toán {{name}}",
-      "void": "Hủy",
+      "void": "Hủy dòng",
       "voidTitle": "Hủy dòng này?",
       "voidBody": "Dòng này vẫn hiển thị trên hóa đơn nhưng không được tính vào tổng.",
       "voidSubmit": "Hủy dòng này",
@@ -336,7 +363,8 @@
         "CARD": "Thẻ",
         "BANK_TRANSFER": "Chuyển khoản",
         "OTA": "OTA"
-      }
+      },
+      "voidBlocked": "Không thể hủy khoản phí này vì thanh toán sẽ vượt số tiền phải trả. Hãy hủy thanh toán trước."
     },
     "checkout": {
       "open": "Trả phòng",
@@ -351,7 +379,8 @@
       "undoTitle": "Hoàn tác trả phòng?",
       "undoBody": "Đặt phòng {{code}} quay lại trạng thái đang lưu trú. Chỉ làm được trong ngày trả phòng.",
       "undoKeep": "Giữ trả phòng",
-      "undone": "Đã hoàn tác trả phòng"
+      "undone": "Đã hoàn tác trả phòng",
+      "undoWindow": "Chỉ có thể hoàn tác trả phòng trong ngày trả phòng."
     }
   }
 }

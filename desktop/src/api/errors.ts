@@ -18,6 +18,11 @@ export function describeError(err: unknown, t: TFunction): string {
     if (isVersionConflict(err)) return t("errors.versionConflict");
     if (err.status === 403) return t("errors.forbidden");
     if (err.status === 404) return t("errors.notFound");
+    // A localised message for the server's business code beats its English detail.
+    if (err.code) {
+      const localised = t(`errors.codes.${err.code}`, { defaultValue: "" });
+      if (localised) return localised;
+    }
     return err.detail?.trim() || err.message?.trim() || t("errors.unknown");
   }
   // fetch rejects with a TypeError when the server can't be reached

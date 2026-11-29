@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -36,13 +36,14 @@ export function PaymentDialog({ reservationId, balanceGrossVnd, onClose }: Props
   const [amount, setAmount] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
+  const busy = useRef(false);
 
   const serverField = serverFieldOf(error, FIELDS);
   const fieldError = (name: string) => errors[name] ?? (serverField === name ? describeError(error, t) : undefined);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (add.isPending) return;
+    if (busy.current) return;
     const errs: Record<string, string> = {};
     if (method === "OTA" && !channel) errs.otaChannel = t("hotel.folio.otaChannelRequired");
     if (amount == null) errs.amountGrossVnd = t("hotel.folio.invalidAmount");
@@ -51,6 +52,7 @@ export function PaymentDialog({ reservationId, balanceGrossVnd, onClose }: Props
     }
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
+    busy.current = true;
     setError(null);
     try {
       await add.mutateAsync({
@@ -66,6 +68,8 @@ export function PaymentDialog({ reservationId, balanceGrossVnd, onClose }: Props
       onClose();
     } catch (err) {
       setError(err);
+    } finally {
+      busy.current = false;
     }
   };
 

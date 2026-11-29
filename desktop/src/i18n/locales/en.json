@@ -77,7 +77,34 @@
     "notFound": "The requested item was not found.",
     "network": "Cannot reach the server. Check the connection and try again.",
     "sessionExpired": "Your session has expired. Please sign in again.",
-    "unknown": "Something went wrong. Please try again."
+    "unknown": "Something went wrong. Please try again.",
+    "codes": {
+      "HOTEL_INVALID_STAY": "Invalid stay dates: check-out must be after check-in and the stay length must be in range.",
+      "HOTEL_TOO_MANY_GUESTS": "The number of adults exceeds the room type's capacity.",
+      "HOTEL_ROOM_NOT_BOOKABLE": "The room is out of service or its room type is inactive.",
+      "HOTEL_ROOM_UNAVAILABLE": "The room already has another reservation in this period.",
+      "HOTEL_NOT_FOUND": "The requested item was not found.",
+      "HOTEL_ALREADY_CANCELLED": "This reservation is already cancelled.",
+      "HOTEL_DUPLICATE": "This code or number is already in use.",
+      "HOTEL_VERSION_REQUIRED": "The record version is missing. Reload and try again.",
+      "HOTEL_INVALID_QUERY": "The search parameters are not valid.",
+      "HOTEL_INVALID_GUEST": "The guest details are not valid (name, phone or email).",
+      "HOTEL_ROOM_OCCUPIED": "Another stay in this room has not been checked out.",
+      "HOTEL_PAYMENTS_ON_FOLIO": "The reservation still has active payments, so it cannot be cancelled. Void the payments first.",
+      "HOTEL_INVALID_STATE": "The reservation's current status does not allow this. Reload to see the latest state.",
+      "HOTEL_NOT_CHECKIN_DAY": "It is not within the check-in dates of this reservation.",
+      "HOTEL_BALANCE_DUE": "Check-out is not possible while the balance is not zero. Settle it first.",
+      "HOTEL_OVERPAYMENT": "This would leave the payments above the amount due. Void a payment first.",
+      "HOTEL_INVALID_ID_DOC": "The identity record is not valid (number, name, birth date, nationality or address).",
+      "HOTEL_INVALID_PAYMENT": "The payment or charge is not valid (amount, method or OTA channel).",
+      "HOTEL_INVALID_SOURCE": "The booking source does not match the OTA channel.",
+      "HOTEL_SCAN_UNREADABLE": "The photo or its QR code could not be read. Retake it.",
+      "HOTEL_SCAN_UNSUPPORTED": "Only JPEG or PNG images are supported.",
+      "HOTEL_SCAN_MISMATCH": "The scan does not match the identity record it is linked to.",
+      "HOTEL_SCAN_LIMIT": "The reservation already holds the maximum number of scans.",
+      "HOTEL_SCAN_BUSY": "The system is busy reading QR codes. Try again shortly.",
+      "HOTEL_CHECKIN_CLOSED": "Online check-in is closed: the link expired or the reservation is no longer confirmed."
+    }
   },
   "hotel": {
     "status": {
@@ -337,7 +364,8 @@
         "CARD": "Card",
         "BANK_TRANSFER": "Bank transfer",
         "OTA": "OTA"
-      }
+      },
+      "voidBlocked": "This charge cannot be voided because payments would exceed the amount due. Void a payment first."
     },
     "checkout": {
       "open": "Check out",
@@ -352,7 +380,8 @@
       "undoTitle": "Undo this check-out?",
       "undoBody": "Reservation {{code}} goes back to checked in. This only works on the day of check-out.",
       "undoKeep": "Keep check-out",
-      "undone": "Check-out undone"
+      "undone": "Check-out undone",
+      "undoWindow": "Check-out can only be undone on the day it happened."
     }
   }
 }

@@ -66,7 +66,7 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
           <dt className="text-muted-foreground text-xs">{t("hotel.folio.balance")}</dt>
           <dd
             data-testid="folio-balance"
-            className={`text-base font-semibold ${f.balanceGrossVnd !== 0 ? "text-destructive" : ""}`}
+            className={`text-base font-semibold ${f.balanceGrossVnd !== 0 && paymentsOpen ? "text-destructive" : ""}`}
           >
             {formatVnd(f.balanceGrossVnd)}
           </dd>
@@ -110,6 +110,9 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
                         type="button"
                         size="sm"
                         variant="ghost"
+                        // The server refuses a void that would leave the folio overpaid; say so up front.
+                        disabled={f.balanceGrossVnd - c.amountGrossVnd < 0}
+                        title={f.balanceGrossVnd - c.amountGrossVnd < 0 ? t("hotel.folio.voidBlocked") : undefined}
                         aria-label={t("hotel.folio.voidChargeLabel", { name: c.description })}
                         onClick={() => setVoidTarget({ kind: "charge", id: c.id })}
                       >
@@ -188,7 +191,7 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
           onClose={() => setPaymentOpen(false)}
         />
       )}
-      {voidTarget && (
+      {voidTarget && (voidTarget.kind === "charge" ? canCharge : canPay) && (
         <VoidDialog reservationId={reservationId} target={voidTarget} onClose={() => setVoidTarget(null)} />
       )}
     </section>
