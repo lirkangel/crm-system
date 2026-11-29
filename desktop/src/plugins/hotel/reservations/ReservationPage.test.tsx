@@ -248,6 +248,82 @@ describe("ReservationPage", () => {
     expect(screen.queryByRole("button", { name: "Thu hồi liên kết" })).not.toBeInTheDocument();
   });
 
+  it("read_only_user_confirmed_sees_link_and_submission_but_no_write_buttons", async () => {
+    user(["hotel.reservations.read", "hotel.stays.read"]);
+    vi.mocked(hotel.getGuestLink).mockResolvedValue({
+      exists: true,
+      createdAt: "2026-11-29T00:00:00Z",
+      expiresAt: "2026-12-01T00:00:00Z",
+    });
+    vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([PA]);
+    renderPage();
+    expect(await screen.findByText("Le Van C")).toBeInTheDocument();
+    expect(screen.getByText(/Đang có liên kết cho khách/)).toBeInTheDocument();
+    for (const name of ["Tạo liên kết", "Tạo lại liên kết", "Thu hồi liên kết", "Dùng để nhận phòng", "Hủy đặt phòng"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it("checked_out_stay_offers_no_identity_correction", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_OUT" });
+    vi.mocked(hotel.listStayGuests).mockResolvedValue([SG]);
+    renderPage();
+    await screen.findByText("Tran Thi B");
+    expect(screen.queryByRole("button", { name: "Sửa thông tin giấy tờ" })).not.toBeInTheDocument();
+  });
+
+  it("edited_field_markers_are_translated", async () => {
+    vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([{ ...PA, editedFields: ["fullName", "weird"] }]);
+    renderPage();
+    expect(await screen.findByText("Khách đã chỉnh sửa: Họ và tên, weird")).toBeInTheDocument();
+  });
+
+  it("missing_photo_reads_no_photo", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.listStayGuests).mockResolvedValue([SG]);
+    apiClient.blob.mockRejectedValue(new ApiError(404, "NOT_FOUND", "gone"));
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Xem ảnh giấy tờ" }));
+    expect(await screen.findByText("Không có ảnh giấy tờ")).toBeInTheDocument();
+  });
+
+  it("unknown_reservation_shows_not_found_with_back_link", async () => {
+    vi.mocked(hotel.getReservation).mockRejectedValue(new ApiError(404, "NOT_FOUND", "nope"));
+    renderPage();
+    expect(await screen.findByText("Không tìm thấy đặt phòng")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lễ tân" })).toHaveAttribute("href", "/hotel");
+  });
+
+  it("english_nights_pluralises", async () => {
+    await i18n.changeLanguage("en");
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, nights: 1 });
+    renderPage();
+    expect(await screen.findByText(/\(1 night\)/)).toBeInTheDocument();
+    await i18n.changeLanguage("vi");
+  });
+
+  it("identity_correction_validates_and_maps_server_field", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.listStayGuests).mockResolvedValue([{ ...SG, address: null }]);
+    vi.mocked(hotel.correctStayGuest).mockRejectedValue(
+      new ApiError(400, "VALIDATION", "bad", null, "idNumber too long", "idNumber"),
+    );
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Sửa thông tin giấy tờ" }));
+    const dialog = await screen.findByRole("dialog");
+    // VN without address is rejected locally.
+    await u.click(within(dialog).getByRole("button", { name: "Lưu" }));
+    expect(within(dialog).getByText("Công dân Việt Nam cần có địa chỉ")).toBeInTheDocument();
+    expect(hotel.correctStayGuest).not.toHaveBeenCalled();
+    await u.type(within(dialog).getByLabelText("Địa chỉ"), "Hanoi");
+    await u.click(within(dialog).getByRole("button", { name: "Lưu" }));
+    // Server field error lands on the input, no banner.
+    expect(await within(dialog).findByText("idNumber too long")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("identity_correction_conflict_shows_reload", async () => {
     vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
     vi.mocked(hotel.listStayGuests).mockResolvedValue([SG]);

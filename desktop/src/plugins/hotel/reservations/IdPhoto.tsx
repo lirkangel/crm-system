@@ -23,6 +23,7 @@ export function IdPhoto({ path, name }: Props) {
         <AuthorizedImage
           path={path}
           alt={t("hotel.detail.stayGuests.photoAlt", { name })}
+          notFoundText={t("hotel.detail.noPhoto")}
           className="max-h-64 w-fit rounded-md border"
         />
       )}

@@ -28,7 +28,7 @@ interface Props {
 
 /** The guest link (create, copy, revoke) and what guests submitted through it. */
 export function OnlineCheckinSection({ reservationId, onUseForCheckin, selectedIds = [] }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { currentUser } = useCurrentUser();
   const canManageLink = hasPermission(currentUser, "hotel.stays.checkin");
   const canReadSubmissions = hasPermission(currentUser, "hotel.stays.read");
@@ -186,7 +186,7 @@ export function OnlineCheckinSection({ reservationId, onUseForCheckin, selectedI
                       </span>
                       {g.editedFields.length > 0 && (
                         <span className="text-xs text-amber-700">
-                          {t("hotel.detail.online.edited", { fields: g.editedFields.join(", ") })}
+                          {t("hotel.detail.online.edited", { fields: g.editedFields.map((f) => (i18n.exists(`hotel.detail.${f}`) ? t(`hotel.detail.${f}`) : f)).join(", ") })}
                         </span>
                       )}
                     </div>

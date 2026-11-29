@@ -205,7 +205,6 @@
       "notFound": "Reservation not found",
       "stay": "Stay",
       "room": "Room",
-      "nights": "{{count}} nights",
       "adults": "Adults",
       "guest": "Guest",
       "nightlyRate": "Nightly rate",
@@ -269,7 +268,13 @@
         "edited": "Edited by guest: {{fields}}",
         "use": "Use for check-in",
         "used": "Chosen for check-in"
-      }
+      },
+      "required": "This field is required",
+      "invalidNationality": "Use two capital letters, e.g. VN",
+      "addressRequired": "Vietnamese citizens need an address",
+      "noPhoto": "No ID photo",
+      "nights_one": "{{count}} night",
+      "nights_other": "{{count}} nights"
     }
   }
 }

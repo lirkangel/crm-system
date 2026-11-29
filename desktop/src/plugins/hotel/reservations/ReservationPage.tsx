@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 
+import { ApiError } from "@/api/client";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,16 @@ export function ReservationPage() {
   // Submissions chosen with "Use for check-in"; Task 8's check-in dialog consumes them.
   const [chosenPreArrival, setChosenPreArrival] = useState<PreArrivalGuestView[]>([]);
 
+  if (reservation.error instanceof ApiError && reservation.error.status === 404) {
+    return (
+      <div className="grid gap-4 p-6">
+        <p role="alert">{t("hotel.detail.notFound")}</p>
+        <Link to="/hotel" className="text-sm underline">
+          {t("nav.hotel.frontDesk")}
+        </Link>
+      </div>
+    );
+  }
   if (reservation.error) {
     return (
       <div className="grid gap-4 p-6">
@@ -104,12 +115,16 @@ export function ReservationPage() {
         )}
       </div>
 
-      {showStayGuests && <StayGuestsSection reservationId={id} />}
+      {showStayGuests && <StayGuestsSection reservationId={id} canCorrect={can("hotel.stays.checkin") && r.status === "CHECKED_IN"} />}
       {showOnline && (
         <OnlineCheckinSection
           reservationId={id}
           selectedIds={chosenPreArrival.map((g) => g.id)}
-          onUseForCheckin={(g) => setChosenPreArrival((list) => (list.some((x) => x.id === g.id) ? list : [...list, g]))}
+          onUseForCheckin={
+            can("hotel.stays.checkin")
+              ? (g) => setChosenPreArrival((list) => (list.some((x) => x.id === g.id) ? list : [...list, g]))
+              : undefined
+          }
         />
       )}
       {/* Task 9: <FolioSection reservationId={id} /> goes here. */}

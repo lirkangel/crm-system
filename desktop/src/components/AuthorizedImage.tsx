@@ -2,23 +2,26 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApi } from "@/api/ApiProvider";
+import { ApiError } from "@/api/client";
 import { describeError } from "@/api/errors";
 
 interface AuthorizedImageProps {
   path: string;
   alt: string;
   className?: string;
+  /** Shown instead of the error when the server answers 404 (nothing stored). */
+  notFoundText?: string;
 }
 
 /**
  * Shows an image that needs the bearer token. The bytes live only in an object
  * URL, revoked when the image unmounts or `path` changes: never persisted.
  */
-export function AuthorizedImage({ path, alt, className }: AuthorizedImageProps) {
+export function AuthorizedImage({ path, alt, className, notFoundText }: AuthorizedImageProps) {
   const api = useApi();
   const { t } = useTranslation();
   // Keyed by path so a stale result is never shown for a new path.
-  const [state, setState] = useState<{ path: string; src?: string; error?: string } | null>(null);
+  const [state, setState] = useState<{ path: string; src?: string; error?: string; missing?: boolean } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,7 +34,7 @@ export function AuthorizedImage({ path, alt, className }: AuthorizedImageProps) 
         setState({ path, src: url });
       })
       .catch((err: unknown) => {
-        if (!cancelled) setState({ path, error: describeError(err, t) });
+        if (!cancelled) setState({ path, error: describeError(err, t), missing: err instanceof ApiError && err.status === 404 });
       });
     return () => {
       cancelled = true;
@@ -42,6 +45,13 @@ export function AuthorizedImage({ path, alt, className }: AuthorizedImageProps) 
   const current = state?.path === path ? state : null;
   const src = current?.src;
   const error = current?.error;
+  if (current?.missing && notFoundText) {
+    return (
+      <p role="status" className={className}>
+        {notFoundText}
+      </p>
+    );
+  }
 
   if (error) {
     return (

@@ -234,6 +234,8 @@ export function useCreateGuestLinkMutation() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    // The result holds the token URL: do not let it sit in the MutationCache.
+    gcTime: 0,
     mutationFn: ({ reservationId }: ReservationVars) => hotel.createGuestLink(api, reservationId),
     onSuccess: (_data, { reservationId }) =>
       qc.invalidateQueries({ queryKey: hotelKeys.guestLink(reservationId) }),

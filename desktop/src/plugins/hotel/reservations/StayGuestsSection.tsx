@@ -2,9 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { useCurrentUser } from "@/auth/useCurrentUser";
-import { hasPermission } from "@/auth/permissions";
-import { isVersionConflict } from "@/api/errors";
+import { ApiError } from "@/api/client";
+import { describeError, isVersionConflict } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,10 +26,15 @@ import { IdPhoto } from "./IdPhoto";
 const ID_TYPES: IdDocType[] = ["CCCD", "PASSPORT", "OTHER"];
 
 /** Identity records of the stay; staff with hotel.stays.checkin can correct them. */
-export function StayGuestsSection({ reservationId }: { reservationId: string }) {
+export function StayGuestsSection({
+  reservationId,
+  canCorrect,
+}: {
+  reservationId: string;
+  /** hotel.stays.checkin and a CHECKED_IN stay: the server rejects corrections otherwise. */
+  canCorrect: boolean;
+}) {
   const { t } = useTranslation();
-  const { currentUser } = useCurrentUser();
-  const canCorrect = hasPermission(currentUser, "hotel.stays.checkin");
   const guests = useStayGuests(reservationId);
   const [editing, setEditing] = useState<StayGuestView | null>(null);
 
@@ -98,6 +102,17 @@ export function StayGuestsSection({ reservationId }: { reservationId: string }) 
   );
 }
 
+const FIELDS = [
+  "idType",
+  "idNumber",
+  "fullName",
+  "dateOfBirth",
+  "nationality",
+  "address",
+  "visaNumber",
+  "entryDate",
+];
+
 interface FormProps {
   reservationId: string;
   guest: StayGuestView;
@@ -119,16 +134,32 @@ function CorrectionForm({ reservationId, guest, onClose, onReload }: FormProps) 
     entryDate: guest.entryDate ?? "",
   });
   const [error, setError] = useState<unknown>(null);
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+  const serverField =
+    error instanceof ApiError && error.field
+      ? FIELDS.find((f) => f === error.field?.split(".").pop())
+      : undefined;
+  const fieldError = (name: string): string | undefined =>
+    localErrors[name] ?? (serverField === name ? describeError(error, t) : undefined);
   const set = (name: keyof typeof form, value: string) => setForm((f) => ({ ...f, [name]: value }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const errs: Record<string, string> = {};
+    const nationality = form.nationality.trim().toUpperCase();
+    if (!form.idNumber.trim()) errs.idNumber = t("hotel.detail.required");
+    if (!form.fullName.trim()) errs.fullName = t("hotel.detail.required");
+    if (!form.dateOfBirth) errs.dateOfBirth = t("hotel.detail.required");
+    if (!/^[A-Z]{2}$/.test(nationality)) errs.nationality = t("hotel.detail.invalidNationality");
+    else if (nationality === "VN" && !form.address.trim()) errs.address = t("hotel.detail.addressRequired");
+    setLocalErrors(errs);
+    if (Object.keys(errs).length > 0) return;
     const body: StayGuestRequest = {
       idType: form.idType,
       idNumber: form.idNumber.trim(),
       fullName: form.fullName.trim(),
       dateOfBirth: form.dateOfBirth,
-      nationality: form.nationality.trim().toUpperCase(),
+      nationality,
       address: form.address.trim() || null,
       visaNumber: form.visaNumber.trim() || null,
       entryDate: form.entryDate || null,
@@ -146,7 +177,14 @@ function CorrectionForm({ reservationId, guest, onClose, onReload }: FormProps) 
   const text = (name: keyof typeof form, label: string, type = "text") => (
     <div className="grid gap-1">
       <Label htmlFor={`sg-${name}`}>{label}</Label>
-      <Input id={`sg-${name}`} type={type} value={form[name]} onChange={(e) => set(name, e.target.value)} />
+      <Input
+        id={`sg-${name}`}
+        type={type}
+        value={form[name]}
+        aria-invalid={!!fieldError(name)}
+        onChange={(e) => set(name, e.target.value)}
+      />
+      {fieldError(name) && <p className="text-destructive text-xs">{fieldError(name)}</p>}
     </div>
   );
 
@@ -157,7 +195,7 @@ function CorrectionForm({ reservationId, guest, onClose, onReload }: FormProps) 
         <DialogDescription>{guest.fullName}</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="grid gap-3" noValidate>
-        {error != null && (
+        {error != null && (!serverField || isVersionConflict(error)) && (
           <ErrorNotice
             error={error}
             onReload={

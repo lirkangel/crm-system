@@ -269,7 +269,11 @@
         "edited": "Khách đã chỉnh sửa: {{fields}}",
         "use": "Dùng để nhận phòng",
         "used": "Đã chọn để nhận phòng"
-      }
+      },
+      "required": "Trường này là bắt buộc",
+      "invalidNationality": "Dùng hai chữ cái viết hoa, ví dụ VN",
+      "addressRequired": "Công dân Việt Nam cần có địa chỉ",
+      "noPhoto": "Không có ảnh giấy tờ"
     }
   }
 }
