@@ -113,12 +113,19 @@ export function uploadIdScan(api: ApiClient, id: string, file: File): Promise<Id
   return api.post<IdScanView>(`${reservationPath(id)}/id-scans`, { form });
 }
 
+/** Staff paths of the identity photos; AuthorizedImage fetches them with the token. */
+export const stayGuestScanPath = (id: string, stayGuestId: string) =>
+  `${reservationPath(id)}/stay-guests/${stayGuestId}/id-scan`;
+
+export const preArrivalScanPath = (id: string, preArrivalGuestId: string) =>
+  `${reservationPath(id)}/pre-arrival-guests/${preArrivalGuestId}/id-scan`;
+
 /** Photo bytes need the token, so they come back as a blob for an object URL; never cached. */
 export const fetchStayGuestScan = (api: ApiClient, id: string, stayGuestId: string) =>
-  api.blob(`${reservationPath(id)}/stay-guests/${stayGuestId}/id-scan`);
+  api.blob(stayGuestScanPath(id, stayGuestId));
 
 export const fetchPreArrivalScan = (api: ApiClient, id: string, preArrivalGuestId: string) =>
-  api.blob(`${reservationPath(id)}/pre-arrival-guests/${preArrivalGuestId}/id-scan`);
+  api.blob(preArrivalScanPath(id, preArrivalGuestId));
 
 // Online check-in.
 

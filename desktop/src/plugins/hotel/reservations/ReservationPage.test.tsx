@@ -1,0 +1,277 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+const apiClient = vi.hoisted(() => ({ marker: "api", blob: vi.fn() }));
+vi.mock("@/api/ApiProvider", () => ({ useApi: () => apiClient }));
+vi.mock("@/auth/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
+vi.mock("../api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api")>()),
+  getReservation: vi.fn(),
+  listStayGuests: vi.fn(),
+  correctStayGuest: vi.fn(),
+  getGuestLink: vi.fn(),
+  createGuestLink: vi.fn(),
+  revokeGuestLink: vi.fn(),
+  listPreArrivalGuests: vi.fn(),
+  cancelReservation: vi.fn(),
+}));
+
+import { ApiError } from "@/api/client";
+import { useCurrentUser } from "@/auth/useCurrentUser";
+import i18n from "@/i18n";
+import * as hotel from "../api";
+import type { PreArrivalGuestView, ReservationView, StayGuestView } from "../types";
+import { ReservationPage } from "./ReservationPage";
+
+const RES: ReservationView = {
+  id: "r1",
+  code: "RSV-001",
+  guestId: "g1",
+  guestName: "Nguyen Van A",
+  roomId: "rm1",
+  roomNumber: "101",
+  checkIn: "2026-11-30",
+  checkOut: "2026-12-02",
+  nights: 2,
+  adults: 2,
+  status: "CONFIRMED",
+  nightlyRateGrossVnd: 1000000,
+  totalGrossVnd: 2000000,
+  notes: "Late arrival",
+  createdAt: "2026-11-01T00:00:00Z",
+  cancelledAt: null,
+  source: "OTA",
+  otaChannel: "AGODA",
+  otaReference: "AG-77",
+  checkedInAt: null,
+  checkedOutAt: null,
+  version: 1,
+};
+
+const SG: StayGuestView = {
+  id: "sg1",
+  idType: "CCCD",
+  idNumber: "012345678901",
+  fullName: "Tran Thi B",
+  dateOfBirth: "1990-05-06",
+  nationality: "VN",
+  address: "Hanoi",
+  visaNumber: null,
+  entryDate: null,
+  version: 4,
+};
+
+const PA: PreArrivalGuestView = {
+  id: "pa1",
+  idType: "CCCD",
+  idNumber: "099988877766",
+  fullName: "Le Van C",
+  dateOfBirth: "1985-01-02",
+  nationality: "VN",
+  address: null,
+  visaNumber: null,
+  entryDate: null,
+  idScanId: "scan1",
+  editedFields: ["fullName"],
+  consentAt: "2026-11-28T01:00:00Z",
+  submittedAt: "2026-11-28T01:00:00Z",
+};
+
+const ALL = [
+  "hotel.reservations.read",
+  "hotel.reservations.cancel",
+  "hotel.stays.read",
+  "hotel.stays.checkin",
+];
+
+function user(permissions: string[]) {
+  vi.mocked(useCurrentUser).mockReturnValue({
+    currentUser: { id: "u", username: "u", roles: [], permissions },
+    loading: false,
+  });
+}
+
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/hotel/reservations/r1"]}>
+          <Routes>
+            <Route path="/hotel/reservations/:id" element={<ReservationPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+}
+
+describe("ReservationPage", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await i18n.changeLanguage("vi");
+    let n = 0;
+    URL.createObjectURL = vi.fn(() => `blob:url-${++n}`);
+    URL.revokeObjectURL = vi.fn();
+    apiClient.blob.mockResolvedValue(new Blob(["x"]));
+    vi.mocked(hotel.getReservation).mockResolvedValue(RES);
+    vi.mocked(hotel.listStayGuests).mockResolvedValue([]);
+    vi.mocked(hotel.getGuestLink).mockResolvedValue({ exists: false, createdAt: null, expiresAt: null });
+    vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([]);
+    user(ALL);
+  });
+
+  it("header_shows_reservation_fields", async () => {
+    renderPage();
+    expect(await screen.findByRole("heading", { name: /RSV-001/ })).toBeInTheDocument();
+    expect(screen.getByText("Đã xác nhận")).toBeInTheDocument();
+    expect(screen.getByText("Nguyen Van A")).toBeInTheDocument();
+    expect(screen.getByText("101")).toBeInTheDocument();
+    expect(screen.getByText(/30\/11\/2026/)).toBeInTheDocument();
+    expect(screen.getByText(/02\/12\/2026/)).toBeInTheDocument();
+    expect(screen.getByText("1.000.000 ₫")).toBeInTheDocument();
+    expect(screen.getByText("2.000.000 ₫")).toBeInTheDocument();
+    expect(screen.getByText("Late arrival")).toBeInTheDocument();
+    expect(screen.getByText("AG-77")).toBeInTheDocument();
+  });
+
+  it("guest_link_create_copy_revoke", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const u = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    vi.mocked(hotel.createGuestLink).mockResolvedValue({
+      url: "https://checkin.example/g/TOKEN123",
+      expiresAt: "2026-12-01T00:00:00Z",
+    });
+    vi.mocked(hotel.revokeGuestLink).mockResolvedValue(undefined);
+    renderPage();
+    const createButton = await screen.findByRole("button", { name: "Tạo liên kết" });
+    vi.mocked(hotel.getGuestLink).mockResolvedValue({
+      exists: true,
+      createdAt: "2026-11-29T00:00:00Z",
+      expiresAt: "2026-12-01T00:00:00Z",
+    });
+    await u.click(createButton);
+
+    expect(hotel.createGuestLink).toHaveBeenCalledWith(apiClient, "r1");
+    const link = await screen.findByDisplayValue("https://checkin.example/g/TOKEN123");
+    await u.click(screen.getByRole("button", { name: "Sao chép liên kết" }));
+    expect(writeText).toHaveBeenCalledWith("https://checkin.example/g/TOKEN123");
+    expect(toast.success).toHaveBeenCalledWith("Đã sao chép liên kết");
+    expect(link).toBeInTheDocument();
+
+    await u.click(await screen.findByRole("button", { name: "Thu hồi liên kết" }));
+    await waitFor(() => expect(hotel.revokeGuestLink).toHaveBeenCalledWith(apiClient, "r1"));
+    // The one-time URL does not linger once the link is revoked.
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue("https://checkin.example/g/TOKEN123")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("copy_failure_shows_error_toast", async () => {
+    const u = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+      configurable: true,
+    });
+    vi.mocked(hotel.createGuestLink).mockResolvedValue({ url: "https://x/y", expiresAt: "2026-12-01T00:00:00Z" });
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Tạo liên kết" }));
+    await u.click(await screen.findByRole("button", { name: "Sao chép liên kết" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Không thể sao chép liên kết"));
+  });
+
+  it("pre_arrival_list_shows_submission", async () => {
+    vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([PA]);
+    const u = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("Le Van C")).toBeInTheDocument();
+    expect(screen.getByText("099988877766")).toBeInTheDocument();
+    expect(screen.getByText(/Khách đã chỉnh sửa/)).toBeInTheDocument();
+
+    await u.click(screen.getByRole("button", { name: "Xem ảnh giấy tờ" }));
+    await screen.findByAltText("Ảnh giấy tờ của Le Van C");
+    expect(apiClient.blob).toHaveBeenCalledWith(
+      "/api/v1/plugins/hotel/reservations/r1/pre-arrival-guests/pa1/id-scan",
+    );
+  });
+
+  it("use_for_checkin_marks_submission_chosen", async () => {
+    vi.mocked(hotel.listPreArrivalGuests).mockResolvedValue([PA]);
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Dùng để nhận phòng" }));
+    expect(await screen.findByText("Đã chọn để nhận phòng")).toBeInTheDocument();
+  });
+
+  it("cancel_only_when_confirmed_and_permitted", async () => {
+    vi.mocked(hotel.cancelReservation).mockResolvedValue({ ...RES, status: "CANCELLED" });
+    const u = userEvent.setup();
+    const view = renderPage();
+    await u.click(await screen.findByRole("button", { name: "Hủy đặt phòng" }));
+    const dialog = await screen.findByRole("dialog");
+    await u.click(within(dialog).getByRole("button", { name: "Hủy đặt phòng" }));
+    await waitFor(() => expect(hotel.cancelReservation).toHaveBeenCalledWith(apiClient, "r1"));
+    expect(toast.success).toHaveBeenCalledWith("Đã hủy đặt phòng");
+    view.unmount();
+
+    // Not confirmed: no cancel button.
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    const second = renderPage();
+    await screen.findByText("Đang ở");
+    expect(screen.queryByRole("button", { name: "Hủy đặt phòng" })).not.toBeInTheDocument();
+    second.unmount();
+
+    // Confirmed but not permitted.
+    vi.mocked(hotel.getReservation).mockResolvedValue(RES);
+    user(["hotel.reservations.read"]);
+    renderPage();
+    await screen.findByText("Nguyen Van A");
+    expect(screen.queryByRole("button", { name: "Hủy đặt phòng" })).not.toBeInTheDocument();
+  });
+
+  it("read_only_user_sees_no_write_buttons", async () => {
+    user(["hotel.reservations.read", "hotel.stays.read"]);
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.listStayGuests).mockResolvedValue([SG]);
+    renderPage();
+    await screen.findByText("Tran Thi B");
+    expect(screen.queryByRole("button", { name: "Hủy đặt phòng" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sửa thông tin giấy tờ" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tạo liên kết" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Thu hồi liên kết" })).not.toBeInTheDocument();
+  });
+
+  it("identity_correction_conflict_shows_reload", async () => {
+    vi.mocked(hotel.getReservation).mockResolvedValue({ ...RES, status: "CHECKED_IN" });
+    vi.mocked(hotel.listStayGuests).mockResolvedValue([SG]);
+    vi.mocked(hotel.correctStayGuest).mockRejectedValue(new ApiError(409, "CONFLICT", "conflict"));
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Sửa thông tin giấy tờ" }));
+    const dialog = await screen.findByRole("dialog");
+    const name = within(dialog).getByLabelText("Họ và tên");
+    await u.clear(name);
+    await u.type(name, "Tran Thi Bich");
+    await u.click(within(dialog).getByRole("button", { name: "Lưu" }));
+
+    expect(hotel.correctStayGuest).toHaveBeenCalledWith(
+      apiClient,
+      "r1",
+      "sg1",
+      expect.objectContaining({ fullName: "Tran Thi Bich", idNumber: "012345678901", nationality: "VN" }),
+      4,
+    );
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("đã được người khác thay đổi");
+    const before = vi.mocked(hotel.listStayGuests).mock.calls.length;
+    await u.click(within(alert).getByRole("button", { name: "Tải lại" }));
+    await waitFor(() => expect(vi.mocked(hotel.listStayGuests).mock.calls.length).toBeGreaterThan(before));
+  });
+});

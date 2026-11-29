@@ -1,0 +1,120 @@
+import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router";
+
+import { hasPermission } from "@/auth/permissions";
+import { useCurrentUser } from "@/auth/useCurrentUser";
+import { Button } from "@/components/ui/button";
+import { formatDateTimeVn } from "@/lib/format/date";
+import { formatVnd } from "@/lib/format/currency";
+import { StatusBadge } from "../components/StatusBadge";
+import { ErrorNotice } from "../ErrorNotice";
+import { useReservation } from "../hooks";
+import { displayDate } from "../today";
+import type { PreArrivalGuestView } from "../types";
+import { CancelDialog } from "./CancelDialog";
+import { OnlineCheckinSection } from "./OnlineCheckinSection";
+import { StayGuestsSection } from "./StayGuestsSection";
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-0.5">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="text-sm">{children}</dd>
+    </div>
+  );
+}
+
+/** Reservation detail: header, guests, online check-in and the action bar. */
+export function ReservationPage() {
+  const { t } = useTranslation();
+  const { id } = useParams<{ id: string }>();
+  const { currentUser } = useCurrentUser();
+  const reservation = useReservation(id);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  // Submissions chosen with "Use for check-in"; Task 8's check-in dialog consumes them.
+  const [chosenPreArrival, setChosenPreArrival] = useState<PreArrivalGuestView[]>([]);
+
+  if (reservation.error) {
+    return (
+      <div className="grid gap-4 p-6">
+        <ErrorNotice error={reservation.error} onReload={() => void reservation.refetch()} />
+      </div>
+    );
+  }
+  const r = reservation.data;
+  if (!r || !id) {
+    return (
+      <div role="status" className="text-muted-foreground p-6 text-sm">
+        {t("common.loading")}
+      </div>
+    );
+  }
+
+  const can = (permission: string) => hasPermission(currentUser, permission);
+  const showStayGuests = can("hotel.stays.read") && (r.status === "CHECKED_IN" || r.status === "CHECKED_OUT");
+  const showOnline = r.status === "CONFIRMED";
+  const canCancel = r.status === "CONFIRMED" && can("hotel.reservations.cancel");
+
+  return (
+    <div className="grid gap-6 p-6">
+      <Link to="/hotel/reservations" className="text-muted-foreground text-sm hover:underline">
+        {t("hotel.detail.back")}
+      </Link>
+
+      <header className="grid gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-semibold">{r.code}</h1>
+          <StatusBadge status={r.status} />
+        </div>
+        <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <Field label={t("hotel.detail.guest")}>{r.guestName}</Field>
+          <Field label={t("hotel.detail.room")}>{r.roomNumber}</Field>
+          <Field label={t("hotel.detail.stay")}>
+            {`${displayDate(r.checkIn)} – ${displayDate(r.checkOut)} (${t("hotel.detail.nights", { count: r.nights })})`}
+          </Field>
+          <Field label={t("hotel.detail.adults")}>{r.adults}</Field>
+          <Field label={t("hotel.detail.nightlyRate")}>{formatVnd(r.nightlyRateGrossVnd)}</Field>
+          <Field label={t("hotel.detail.total")}>{formatVnd(r.totalGrossVnd)}</Field>
+          <Field label={t("hotel.detail.source")}>
+            {t(`hotel.newReservation.sources.${r.source}`)}
+            {r.otaChannel && ` · ${t(`hotel.newReservation.channels.${r.otaChannel}`)}`}
+          </Field>
+          {r.otaReference && <Field label={t("hotel.detail.otaReference")}>{r.otaReference}</Field>}
+          <Field label={t("hotel.detail.createdAt")}>{formatDateTimeVn(r.createdAt)}</Field>
+          {r.checkedInAt && <Field label={t("hotel.detail.checkedInAt")}>{formatDateTimeVn(r.checkedInAt)}</Field>}
+          {r.checkedOutAt && <Field label={t("hotel.detail.checkedOutAt")}>{formatDateTimeVn(r.checkedOutAt)}</Field>}
+          {r.cancelledAt && <Field label={t("hotel.detail.cancelledAt")}>{formatDateTimeVn(r.cancelledAt)}</Field>}
+        </dl>
+        {r.notes && (
+          <div className="grid gap-0.5">
+            <span className="text-muted-foreground text-xs">{t("hotel.detail.notes")}</span>
+            <p className="text-sm">{r.notes}</p>
+          </div>
+        )}
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={r.code}>
+        {/* Task 8: Check-in button + dialog (CONFIRMED), Undo check-in (CHECKED_IN). */}
+        {/* Task 9: Check-out controls (CHECKED_IN), undo check-out. */}
+        {canCancel && (
+          <Button type="button" variant="destructive" onClick={() => setCancelOpen(true)}>
+            {t("hotel.detail.cancel")}
+          </Button>
+        )}
+      </div>
+
+      {showStayGuests && <StayGuestsSection reservationId={id} />}
+      {showOnline && (
+        <OnlineCheckinSection
+          reservationId={id}
+          selectedIds={chosenPreArrival.map((g) => g.id)}
+          onUseForCheckin={(g) => setChosenPreArrival((list) => (list.some((x) => x.id === g.id) ? list : [...list, g]))}
+        />
+      )}
+      {/* Task 9: <FolioSection reservationId={id} /> goes here. */}
+
+      <CancelDialog reservation={r} open={cancelOpen} onOpenChange={setCancelOpen} />
+    </div>
+  );
+}
