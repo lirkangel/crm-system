@@ -131,11 +131,124 @@ describe("createApiClient", () => {
     fetchFn.mockResolvedValue(ok({ created: true }));
     const client = createApiClient(deps);
 
-    await client.post("/api/v1/rooms", { name: "201" });
+    await client.post("/api/v1/rooms", { body: { name: "201" } });
 
     const [, init] = fetchFn.mock.calls[0];
     expect(init.method).toBe("POST");
     expect(init.body).toBe(JSON.stringify({ name: "201" }));
     expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+
+  it("parses_problem_json_code_and_detail", async () => {
+    const { deps, fetchFn } = makeDeps();
+    fetchFn.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          type: "urn:problem-type:plugin",
+          title: "Not Found",
+          status: 404,
+          detail: "Link not found",
+          code: "HOTEL_NOT_FOUND",
+        }),
+        { status: 404, headers: { "Content-Type": "application/problem+json" } },
+      ),
+    );
+    const client = createApiClient(deps);
+
+    await expect(client.get("/x")).rejects.toMatchObject({
+      status: 404,
+      code: "HOTEL_NOT_FOUND",
+      detail: "Link not found",
+      message: "Link not found",
+      field: null,
+    });
+  });
+
+  it("surfaces the first field of a validation problem", async () => {
+    const { deps, fetchFn } = makeDeps();
+    fetchFn.mockResolvedValue(
+      jsonResponse(
+        {
+          title: "Bad Request",
+          status: 400,
+          detail: "Request validation failed",
+          code: "VALIDATION_ERROR",
+          errors: [{ field: "phone", message: "must not be blank" }],
+        },
+        400,
+      ),
+    );
+    const client = createApiClient(deps);
+
+    await expect(client.post("/x", { body: {} })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      field: "phone",
+    });
+  });
+
+  it("sends_if_match_header", async () => {
+    const { deps, fetchFn } = makeDeps();
+    fetchFn.mockImplementation(() => Promise.resolve(ok({})));
+    const client = createApiClient(deps);
+
+    await client.put("/api/v1/hotel/rooms/1", { ifMatch: 3, body: { name: "a" } });
+    await client.patch("/api/v1/hotel/rooms/1", { ifMatch: "4", body: {} });
+
+    const [, put] = fetchFn.mock.calls[0];
+    expect(put.method).toBe("PUT");
+    expect((put.headers as Record<string, string>)["If-Match"]).toBe('"3"');
+    const [, patch] = fetchFn.mock.calls[1];
+    expect(patch.method).toBe("PATCH");
+    expect((patch.headers as Record<string, string>)["If-Match"]).toBe('"4"');
+  });
+
+  it("sends_multipart_without_json_content_type", async () => {
+    const { deps, fetchFn } = makeDeps();
+    fetchFn.mockResolvedValue(ok({}));
+    const client = createApiClient(deps);
+    const form = new FormData();
+    form.append("file", new Blob(["x"]), "a.png");
+
+    await client.post("/upload", { form });
+
+    const [, init] = fetchFn.mock.calls[0];
+    expect(init.body).toBe(form);
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
+  });
+
+  it("passes the abort signal through", async () => {
+    const { deps, fetchFn } = makeDeps();
+    fetchFn.mockResolvedValue(ok({}));
+    const client = createApiClient(deps);
+    const controller = new AbortController();
+
+    await client.get("/x", { signal: controller.signal });
+
+    expect(fetchFn.mock.calls[0][1].signal).toBe(controller.signal);
+  });
+
+  it("blob_uses_bearer_and_refresh_retry", async () => {
+    const { deps, fetchFn, refreshAccessToken } = makeDeps();
+    refreshAccessToken.mockResolvedValue("new-token");
+    fetchFn
+      .mockResolvedValueOnce(jsonResponse({ code: "AUTH", message: "expired" }, 401))
+      .mockResolvedValueOnce(new Response("img", { headers: { "Content-Type": "image/png" } }));
+    const client = createApiClient(deps);
+
+    const blob = await client.blob("/api/v1/hotel/scans/1");
+
+    expect(await blob.text()).toBe("img");
+    const headers = (i: number) => fetchFn.mock.calls[i][1].headers as Record<string, string>;
+    expect(headers(0).Authorization).toBe("Bearer old-token");
+    expect(headers(1).Authorization).toBe("Bearer new-token");
+    expect(fetchFn.mock.calls[1][1].method).toBe("GET");
+  });
+
+  it("blob throws ApiError on a failure", async () => {
+    const { deps, fetchFn } = makeDeps();
+    fetchFn.mockResolvedValue(jsonResponse({ code: "HOTEL_NOT_FOUND", detail: "gone" }, 404));
+    const client = createApiClient(deps);
+
+    await expect(client.blob("/x")).rejects.toMatchObject({ status: 404, code: "HOTEL_NOT_FOUND" });
   });
 });

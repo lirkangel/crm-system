@@ -11,14 +11,37 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
   readonly body: unknown;
+  /** Server `detail` of a problem+json body (human-readable, English), if any. */
+  readonly detail: string | null;
+  /** Name of the offending request field of a validation problem, if any. */
+  readonly field: string | null;
 
-  constructor(status: number, code: string | null, message: string, body?: unknown) {
+  constructor(
+    status: number,
+    code: string | null,
+    message: string,
+    body?: unknown,
+    detail: string | null = null,
+    field: string | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.body = body;
+    this.detail = detail;
+    this.field = field;
   }
+}
+
+export interface RequestOptions {
+  /** Version of the resource being updated; sent quoted as `If-Match`. */
+  ifMatch?: number | string;
+  /** JSON body. */
+  body?: unknown;
+  /** Multipart body; the browser sets the boundary. */
+  form?: FormData;
+  signal?: AbortSignal;
 }
 
 export interface ApiClientDeps {
@@ -35,10 +58,13 @@ export interface ApiClientDeps {
 
 export interface ApiClient {
   request<T>(path: string, init?: RequestInit): Promise<T>;
-  get<T>(path: string, init?: RequestInit): Promise<T>;
-  post<T>(path: string, body?: unknown, init?: RequestInit): Promise<T>;
-  put<T>(path: string, body?: unknown, init?: RequestInit): Promise<T>;
-  del<T>(path: string, init?: RequestInit): Promise<T>;
+  get<T>(path: string, options?: RequestOptions): Promise<T>;
+  post<T>(path: string, options?: RequestOptions): Promise<T>;
+  put<T>(path: string, options?: RequestOptions): Promise<T>;
+  patch<T>(path: string, options?: RequestOptions): Promise<T>;
+  del<T>(path: string, options?: RequestOptions): Promise<T>;
+  /** Authorised GET of a binary resource (same refresh-retry as `request`). */
+  blob(path: string): Promise<Blob>;
 }
 
 export function createApiClient(deps: ApiClientDeps): ApiClient {
@@ -61,7 +87,11 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
-    if (init?.body !== undefined && !headers["Content-Type"]) {
+    if (
+      init?.body !== undefined &&
+      !(init.body instanceof FormData) &&
+      !headers["Content-Type"]
+    ) {
       headers["Content-Type"] = "application/json";
     }
     return fetchFn(`${baseUrl}${path}`, { ...init, headers });
@@ -69,8 +99,7 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
 
   async function handle<T>(res: Response): Promise<T> {
     if (!res.ok) {
-      const body = await safeJson(res);
-      throw new ApiError(res.status, codeOf(body), messageOf(body) ?? res.statusText, body);
+      throw await toApiError(res);
     }
     const body = (await res.json()) as CommonResponse<T>;
     if (body && typeof body === "object" && "success" in body && !body.success) {
@@ -79,7 +108,8 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
     return (body?.data ?? null) as T;
   }
 
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  /** Sends with the bearer token; on 401 refreshes once and retries. */
+  async function send(path: string, init?: RequestInit): Promise<Response> {
     let res = await doFetch(path, init, getAccessToken());
 
     if (res.status === 401) {
@@ -97,21 +127,71 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
       }
     }
 
-    return handle<T>(res);
+    return res;
   }
+
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    return handle<T>(await send(path, init));
+  }
+
+  const call =
+    (method: string) =>
+    <T>(path: string, options?: RequestOptions): Promise<T> =>
+      request<T>(path, toInit(method, options));
 
   return {
     request,
-    get: (path, init) => request(path, { ...init, method: "GET" }),
-    post: (path, body, init) =>
-      request(path, { ...init, method: "POST", body: serialize(body) }),
-    put: (path, body, init) => request(path, { ...init, method: "PUT", body: serialize(body) }),
-    del: (path, init) => request(path, { ...init, method: "DELETE" }),
+    get: call("GET"),
+    post: call("POST"),
+    put: call("PUT"),
+    patch: call("PATCH"),
+    del: call("DELETE"),
+    async blob(path) {
+      const res = await send(path, { method: "GET" });
+      if (!res.ok) {
+        throw await toApiError(res);
+      }
+      return res.blob();
+    },
   };
 }
 
-function serialize(body: unknown): BodyInit | undefined {
-  return body === undefined ? undefined : JSON.stringify(body);
+function toInit(method: string, options?: RequestOptions): RequestInit {
+  const headers: Record<string, string> = {};
+  if (options?.ifMatch !== undefined) {
+    headers["If-Match"] = `"${options.ifMatch}"`;
+  }
+  let body: BodyInit | undefined;
+  if (options?.form !== undefined) {
+    body = options.form;
+  } else if (options?.body !== undefined) {
+    body = JSON.stringify(options.body);
+  }
+  return { method, headers, body, signal: options?.signal };
+}
+
+async function toApiError(res: Response): Promise<ApiError> {
+  const body = await safeJson(res);
+  const detail = stringProp(body, "detail");
+  return new ApiError(
+    res.status,
+    codeOf(body),
+    messageOf(body) ?? detail ?? stringProp(body, "title") ?? res.statusText,
+    body,
+    detail,
+    fieldOf(body),
+  );
+}
+
+/** Foundation validation problems carry `errors: [{field, message}]`; the first field wins. */
+function fieldOf(body: unknown): string | null {
+  if (!isRecord(body) || !Array.isArray(body.errors)) return null;
+  const first: unknown = body.errors[0];
+  return isRecord(first) && typeof first.field === "string" ? first.field : null;
+}
+
+function stringProp(body: unknown, key: string): string | null {
+  return isRecord(body) && typeof body[key] === "string" ? body[key] : null;
 }
 
 async function safeJson(res: Response): Promise<unknown> {

@@ -8,7 +8,9 @@
     "en": "English"
   },
   "common": {
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "loading": "Đang tải…",
+    "imageLoadFailed": "Không thể tải hình ảnh"
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
@@ -59,6 +61,12 @@
       "title": "Đã xảy ra lỗi",
       "message": "Trang này gặp lỗi không mong muốn.",
       "retry": "Thử lại"
-    }
+    },
+    "versionConflict": "Bản ghi này đã được người khác thay đổi. Hãy tải lại để xem phiên bản mới nhất.",
+    "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+    "notFound": "Không tìm thấy mục được yêu cầu.",
+    "network": "Không thể kết nối máy chủ. Hãy kiểm tra kết nối và thử lại.",
+    "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "unknown": "Đã xảy ra lỗi. Vui lòng thử lại."
   }
 }

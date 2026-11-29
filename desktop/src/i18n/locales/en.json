@@ -8,7 +8,9 @@
     "en": "English"
   },
   "common": {
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "loading": "Loading…",
+    "imageLoadFailed": "Could not load the image"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -59,6 +61,12 @@
       "title": "Something went wrong",
       "message": "This page ran into an unexpected error.",
       "retry": "Try again"
-    }
+    },
+    "versionConflict": "This record was changed by someone else. Reload to see the latest version.",
+    "forbidden": "You do not have permission to do this.",
+    "notFound": "The requested item was not found.",
+    "network": "Cannot reach the server. Check the connection and try again.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "unknown": "Something went wrong. Please try again."
   }
 }
