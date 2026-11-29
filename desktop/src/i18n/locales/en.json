@@ -153,6 +153,52 @@
       "empty": "No guests found",
       "required": "This field is required",
       "created": "Guest added"
+    },
+    "newReservation": {
+      "title": "New reservation",
+      "stepDates": "Dates",
+      "stepRoom": "Room",
+      "stepGuest": "Guest",
+      "stepDetails": "Details",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "adults": "Adults",
+      "search": "Check availability",
+      "invalidDates": "Check-out must be after check-in",
+      "invalidAdults": "At least 1 adult is required",
+      "noRooms": "No rooms are free for these dates",
+      "perNight": "{{rate}}/night",
+      "nightsTotal": "{{nights}} nights, total {{total}}",
+      "room": "Room {{number}}",
+      "back": "Back",
+      "next": "Continue",
+      "searchGuest": "Search existing guests",
+      "newGuest": "New guest",
+      "existingGuest": "Pick an existing guest",
+      "pickGuest": "Pick a guest to continue",
+      "source": "Booking source",
+      "otaChannel": "OTA channel",
+      "otaChannelRequired": "Choose the OTA channel",
+      "otaReference": "OTA booking reference",
+      "notes": "Notes",
+      "create": "Create reservation",
+      "creating": "Creating…",
+      "choose": "Select",
+      "summary": "Room {{room}}, {{checkIn}} to {{checkOut}}",
+      "sources": {
+        "WALK_IN": "Walk-in",
+        "PHONE": "Phone",
+        "OTA": "OTA",
+        "OTHER": "Other"
+      },
+      "channels": {
+        "BOOKING_COM": "Booking.com",
+        "AGODA": "Agoda",
+        "TRIP_COM": "Trip.com",
+        "EXPEDIA": "Expedia",
+        "TRAVELOKA": "Traveloka",
+        "OTHER": "Other"
+      }
     }
   }
 }

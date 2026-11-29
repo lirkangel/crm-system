@@ -3,6 +3,7 @@ import { createElement } from "react";
 import type { DesktopPlugin } from "@/plugins/types";
 import { FrontDeskPage } from "./frontdesk/FrontDeskPage";
 import { GuestsPage } from "./guests/GuestsPage";
+import { NewReservationPage } from "./reservations/NewReservationPage";
 import { ReservationsPage } from "./reservations/ReservationsPage";
 import { RoomsPage } from "./rooms/RoomsPage";
 
@@ -18,6 +19,7 @@ export const hotelPlugin: DesktopPlugin = {
   routes: [
     { path: "/hotel", permission: "hotel.reservations.read", element: createElement(FrontDeskPage) },
     { path: "/hotel/reservations", permission: "hotel.reservations.read", element: createElement(ReservationsPage) },
+    { path: "/hotel/reservations/new", permission: "hotel.reservations.create", element: createElement(NewReservationPage) },
     { path: "/hotel/rooms", permission: "hotel.rooms.read", element: createElement(RoomsPage) },
     { path: "/hotel/guests", permission: "hotel.guests.read", element: createElement(GuestsPage) },
   ],

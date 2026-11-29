@@ -153,6 +153,52 @@
       "empty": "Không tìm thấy khách nào",
       "required": "Vui lòng nhập thông tin này",
       "created": "Đã thêm khách"
+    },
+    "newReservation": {
+      "title": "Đặt phòng mới",
+      "stepDates": "Ngày ở",
+      "stepRoom": "Chọn phòng",
+      "stepGuest": "Khách",
+      "stepDetails": "Chi tiết",
+      "checkIn": "Ngày nhận phòng",
+      "checkOut": "Ngày trả phòng",
+      "adults": "Số người lớn",
+      "search": "Xem phòng trống",
+      "invalidDates": "Ngày trả phòng phải sau ngày nhận phòng",
+      "invalidAdults": "Cần ít nhất 1 người lớn",
+      "noRooms": "Không còn phòng trống cho các ngày này",
+      "perNight": "{{rate}}/đêm",
+      "nightsTotal": "{{nights}} đêm, tổng {{total}}",
+      "room": "Phòng {{number}}",
+      "back": "Quay lại",
+      "next": "Tiếp tục",
+      "searchGuest": "Tìm khách có sẵn",
+      "newGuest": "Khách mới",
+      "existingGuest": "Chọn khách có sẵn",
+      "pickGuest": "Chọn một khách để tiếp tục",
+      "source": "Nguồn đặt phòng",
+      "otaChannel": "Kênh OTA",
+      "otaChannelRequired": "Chọn kênh OTA",
+      "otaReference": "Mã đặt phòng OTA",
+      "notes": "Ghi chú",
+      "create": "Tạo đặt phòng",
+      "creating": "Đang tạo…",
+      "choose": "Chọn",
+      "summary": "Phòng {{room}}, {{checkIn}} đến {{checkOut}}",
+      "sources": {
+        "WALK_IN": "Khách vãng lai",
+        "PHONE": "Điện thoại",
+        "OTA": "OTA",
+        "OTHER": "Khác"
+      },
+      "channels": {
+        "BOOKING_COM": "Booking.com",
+        "AGODA": "Agoda",
+        "TRIP_COM": "Trip.com",
+        "EXPEDIA": "Expedia",
+        "TRAVELOKA": "Traveloka",
+        "OTHER": "Khác"
+      }
     }
   }
 }
