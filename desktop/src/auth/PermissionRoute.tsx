@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 
 import { hasPermission } from "./permissions";
@@ -11,13 +12,21 @@ interface PermissionRouteProps {
 }
 
 /**
- * Renders children only when the current user holds the required permission.
- * Redirects to `redirectTo` (default "/") otherwise — including while the
- * user profile is still loading (fail-closed).
+ * Renders children only when the current user holds the required permission. Shows a loading placeholder while the
+ * user's first answer is pending (so a deep link is not bounced before /auth/me replies), and redirects to
+ * `redirectTo` (default "/") when the user is missing or lacks the permission (fail-closed).
  */
 export function PermissionRoute({ permission, children, redirectTo = "/" }: PermissionRouteProps) {
-  const { currentUser } = useCurrentUser();
+  const { t } = useTranslation();
+  const { currentUser, loading } = useCurrentUser();
 
+  if (loading && !currentUser) {
+    return (
+      <div role="status" className="text-muted-foreground p-6 text-sm">
+        {t("common.loading")}
+      </div>
+    );
+  }
   if (!hasPermission(currentUser, permission)) {
     return <Navigate to={redirectTo} replace />;
   }

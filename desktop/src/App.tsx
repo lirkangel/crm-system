@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 
 import { ApiProvider } from "@/api/ApiProvider";
 import { AuthProvider } from "@/auth/AuthContext";
+import { SessionCacheGuard } from "@/auth/SessionCacheGuard";
 import { createQueryClient } from "@/lib/queryClient";
 import { AppRoutes } from "@/routes";
 
@@ -14,6 +15,7 @@ function App() {
     <AuthProvider>
       <ApiProvider>
         <QueryClientProvider client={queryClient}>
+          <SessionCacheGuard />
           <BrowserRouter>
             <AppRoutes />
           </BrowserRouter>

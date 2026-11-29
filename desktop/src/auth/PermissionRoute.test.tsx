@@ -28,8 +28,8 @@ const adminUser: CurrentUser = {
   permissions: ["core.users.read"],
 };
 
-function renderRoute(user: CurrentUser | null, path: string) {
-  vi.mocked(useCurrentUser).mockReturnValue({ currentUser: user, loading: false });
+function renderRoute(user: CurrentUser | null, path: string, loading = false) {
+  vi.mocked(useCurrentUser).mockReturnValue({ currentUser: user, loading });
   return render(
     <I18nextProvider i18n={i18n}>
       <AuthContext.Provider value={authValue}>
@@ -68,5 +68,17 @@ describe("PermissionRoute", () => {
     renderRoute(null, "/admin/users");
     expect(screen.queryByText("users page")).not.toBeInTheDocument();
     expect(screen.getByText("home")).toBeInTheDocument();
+  });
+
+  it("shows a loading placeholder, not a redirect, while the user is first loading", () => {
+    renderRoute(null, "/admin/users", true);
+    expect(screen.getByRole("status")).toHaveTextContent("Đang tải…");
+    expect(screen.queryByText("home")).not.toBeInTheDocument();
+    expect(screen.queryByText("users page")).not.toBeInTheDocument();
+  });
+
+  it("keeps rendering children while a known user is refetched", () => {
+    renderRoute(adminUser, "/admin/users", true);
+    expect(screen.getByText("users page")).toBeInTheDocument();
   });
 });

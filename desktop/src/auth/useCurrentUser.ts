@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { useApi } from "@/api/ApiProvider";
 import { useAuth } from "./AuthContext";
@@ -6,51 +6,33 @@ import type { CurrentUser } from "./types";
 
 export interface UseCurrentUserResult {
   currentUser: CurrentUser | null;
+  /** True only until the first answer of this session arrives (a background refetch keeps the user). */
   loading: boolean;
 }
 
+/** Query key of /auth/me; the whole cache is cleared when the session ends (SessionCacheGuard). */
+export const currentUserKey = (baseUrl?: string) => ["auth", "me", baseUrl ?? null] as const;
+
 /**
- * Fetches the current user from /api/v1/auth/me. Returns null while
- * unauthenticated or when the endpoint is unavailable (fail-closed).
- * While loading, currentUser is null so stale data from a previous
- * session is never exposed.
+ * The current user from /api/v1/auth/me, shared by every consumer through react-query: one request per session,
+ * not one per component. The key holds the session's backend, not the API client instance, so a token refresh (which
+ * rebuilds the client) neither refetches nor drops the user; a background refetch keeps the previous answer.
+ * Returns null while unauthenticated, while the first answer is pending and when the endpoint fails (fail-closed).
+ * Data from a previous session never shows: the cache is cleared when the session ends.
  */
 export function useCurrentUser(): UseCurrentUserResult {
   const { isAuthenticated } = useAuth();
   const api = useApi();
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    let active = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional loading-flag pattern for manual fetch; rule is overly strict for this use case
-    setLoading(true);
-
-    api
-      .get<CurrentUser>("/api/v1/auth/me")
-      .then((user) => {
-        if (active) {
-          setCurrentUser(user);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setCurrentUser(null);
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, api]);
+  const query = useQuery({
+    queryKey: currentUserKey(api.baseUrl),
+    queryFn: () => api.get<CurrentUser>("/api/v1/auth/me"),
+    enabled: isAuthenticated,
+    // Every page mounts a consumer: without this, each mount would refetch. Window focus refreshes it after 5 minutes.
+    staleTime: 5 * 60_000,
+  });
 
   if (!isAuthenticated) {
     return { currentUser: null, loading: false };
   }
-  // While loading, expose null rather than stale data from a prior session.
-  return { currentUser: loading ? null : currentUser, loading };
+  return { currentUser: query.data ?? null, loading: query.isPending };
 }

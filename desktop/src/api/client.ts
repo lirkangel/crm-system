@@ -66,6 +66,8 @@ export interface ApiClientDeps {
 }
 
 export interface ApiClient {
+  /** The backend this client talks to (part of session-wide query keys). */
+  readonly baseUrl?: string;
   request<T>(path: string, init?: RequestInit): Promise<T>;
   get<T>(path: string, options?: RequestOptions): Promise<T>;
   post<T>(path: string, options?: RequestOptions): Promise<T>;
@@ -150,6 +152,7 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
       request<T>(path, toInit(method, options));
 
   return {
+    baseUrl,
     request,
     get: call("GET"),
     post: call("POST"),
