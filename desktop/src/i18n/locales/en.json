@@ -10,13 +10,21 @@
   "common": {
     "logout": "Sign out",
     "loading": "Loading…",
-    "imageLoadFailed": "Could not load the image"
+    "imageLoadFailed": "Could not load the image",
+    "reload": "Reload",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit"
   },
   "nav": {
     "dashboard": "Dashboard",
     "admin": {
       "users": "Users",
       "roles": "Roles"
+    },
+    "hotel": {
+      "rooms": "Rooms",
+      "guests": "Guests"
     }
   },
   "sync": {
@@ -68,5 +76,50 @@
     "network": "Cannot reach the server. Check the connection and try again.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "unknown": "Something went wrong. Please try again."
+  },
+  "hotel": {
+    "rooms": {
+      "typesTitle": "Room types",
+      "roomsTitle": "Rooms",
+      "addType": "Add room type",
+      "editType": "Edit room type",
+      "addRoom": "Add room",
+      "editRoom": "Edit room",
+      "name": "Name",
+      "nameVi": "Name (Vietnamese)",
+      "nameEn": "Name (English)",
+      "code": "Code",
+      "capacity": "Capacity",
+      "nightlyRate": "Nightly rate",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "number": "Room number",
+      "type": "Room type",
+      "floor": "Floor",
+      "inService": "In service",
+      "outOfService": "Out of service",
+      "noTypes": "No room types yet",
+      "noRooms": "No rooms yet",
+      "required": "This field is required",
+      "invalidNumber": "Enter a valid whole number",
+      "invalidRate": "Enter a valid rate",
+      "typeCreated": "Room type added",
+      "typeUpdated": "Room type updated",
+      "roomCreated": "Room added",
+      "roomUpdated": "Room updated"
+    },
+    "guests": {
+      "title": "Guests",
+      "search": "Search guests",
+      "searchPlaceholder": "Search by name, phone or email",
+      "add": "Add guest",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "empty": "No guests found",
+      "required": "This field is required",
+      "created": "Guest added"
+    }
   }
 }

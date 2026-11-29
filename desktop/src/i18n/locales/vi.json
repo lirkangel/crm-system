@@ -10,13 +10,21 @@
   "common": {
     "logout": "Đăng xuất",
     "loading": "Đang tải…",
-    "imageLoadFailed": "Không thể tải hình ảnh"
+    "imageLoadFailed": "Không thể tải hình ảnh",
+    "reload": "Tải lại",
+    "cancel": "Hủy",
+    "save": "Lưu",
+    "edit": "Sửa"
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
     "admin": {
       "users": "Người dùng",
       "roles": "Vai trò"
+    },
+    "hotel": {
+      "rooms": "Phòng",
+      "guests": "Khách"
     }
   },
   "sync": {
@@ -68,5 +76,50 @@
     "network": "Không thể kết nối máy chủ. Hãy kiểm tra kết nối và thử lại.",
     "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
     "unknown": "Đã xảy ra lỗi. Vui lòng thử lại."
+  },
+  "hotel": {
+    "rooms": {
+      "typesTitle": "Loại phòng",
+      "roomsTitle": "Phòng",
+      "addType": "Thêm loại phòng",
+      "editType": "Sửa loại phòng",
+      "addRoom": "Thêm phòng",
+      "editRoom": "Sửa phòng",
+      "name": "Tên",
+      "nameVi": "Tên (tiếng Việt)",
+      "nameEn": "Tên (tiếng Anh)",
+      "code": "Mã",
+      "capacity": "Sức chứa",
+      "nightlyRate": "Giá mỗi đêm",
+      "status": "Trạng thái",
+      "active": "Đang bán",
+      "inactive": "Ngừng bán",
+      "number": "Số phòng",
+      "type": "Loại phòng",
+      "floor": "Tầng",
+      "inService": "Đang hoạt động",
+      "outOfService": "Ngừng hoạt động",
+      "noTypes": "Chưa có loại phòng nào",
+      "noRooms": "Chưa có phòng nào",
+      "required": "Vui lòng nhập thông tin này",
+      "invalidNumber": "Giá trị phải là số nguyên hợp lệ",
+      "invalidRate": "Vui lòng nhập giá hợp lệ",
+      "typeCreated": "Đã thêm loại phòng",
+      "typeUpdated": "Đã cập nhật loại phòng",
+      "roomCreated": "Đã thêm phòng",
+      "roomUpdated": "Đã cập nhật phòng"
+    },
+    "guests": {
+      "title": "Khách",
+      "search": "Tìm khách",
+      "searchPlaceholder": "Tìm theo tên, số điện thoại hoặc email",
+      "add": "Thêm khách",
+      "fullName": "Họ và tên",
+      "phone": "Số điện thoại",
+      "email": "Email",
+      "empty": "Không tìm thấy khách nào",
+      "required": "Vui lòng nhập thông tin này",
+      "created": "Đã thêm khách"
+    }
   }
 }
