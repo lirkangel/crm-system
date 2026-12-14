@@ -16,6 +16,7 @@ import { useAppointment, useMarkArrived, useMarkNoShow } from "../hooks";
 import { AppointmentStatusBadge } from "./AppointmentStatusBadge";
 import { CancelAppointmentDialog } from "./CancelAppointmentDialog";
 import { RescheduleDialog } from "./RescheduleDialog";
+import { PrevisitSection } from "../previsit/PrevisitSection";
 import { useReloadOnStale } from "./staleState";
 import { VisitLinkSection } from "./VisitLinkSection";
 
@@ -142,7 +143,7 @@ export function AppointmentPage() {
       )}
 
       {booked && <VisitLinkSection appointmentId={a.id} canWrite={canWrite} />}
-      {/* Task 6 mounts PrevisitSection here (the submitted pre-visit form and Apply). */}
+      <PrevisitSection appointment={a} />
 
       <RescheduleDialog appointment={a} open={rescheduleOpen} onOpenChange={setRescheduleOpen} />
       <CancelAppointmentDialog appointment={a} open={cancelOpen} onOpenChange={setCancelOpen} />

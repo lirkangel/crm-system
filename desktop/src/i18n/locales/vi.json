@@ -537,6 +537,53 @@
         "copied": "Đã sao chép liên kết",
         "copyFailed": "Không thể sao chép liên kết",
         "dismiss": "Ẩn liên kết"
+      },
+      "previsit": {
+        "title": "Phiếu khám bệnh nhân đã gửi",
+        "identity": "Giấy tờ tùy thân",
+        "noIdentity": "Không có giấy tờ (phiếu của trẻ em do phụ huynh điền)",
+        "fullName": "Họ và tên",
+        "dateOfBirth": "Ngày sinh",
+        "idType": "Loại giấy tờ",
+        "idNumber": "Số giấy tờ",
+        "nationality": "Quốc tịch",
+        "address": "Địa chỉ",
+        "parentName": "Phụ huynh",
+        "parentPhone": "Số điện thoại phụ huynh",
+        "phone": "Số điện thoại",
+        "allergies": "Dị ứng",
+        "noAllergies": "Không dị ứng",
+        "allergyOther": "Dị ứng khác: {{text}}",
+        "medicines": "Thuốc đang dùng",
+        "noMedicines": "Không dùng thuốc",
+        "reason": "Lý do khám",
+        "reasonText": "{{reason}}: {{text}}",
+        "edited": "Bệnh nhân đã sửa sau khi quét giấy tờ",
+        "consent": "Đồng ý xử lý dữ liệu lúc {{date}} (bản thông báo {{version}})",
+        "submitted": "Gửi lúc {{date}}",
+        "showScan": "Xem ảnh giấy tờ",
+        "hideScan": "Ẩn ảnh giấy tờ",
+        "scanAlt": "Ảnh giấy tờ của bệnh nhân",
+        "noScan": "Không có ảnh giấy tờ.",
+        "apply": "Áp dụng vào hồ sơ bệnh nhân",
+        "applyTitle": "Áp dụng phiếu vào hồ sơ?",
+        "applyBody": "Chỉ các thông tin bệnh nhân đã điền trong phiếu mới thay thế thông tin trong hồ sơ; trường để trống được giữ nguyên.",
+        "applyKeep": "Không áp dụng",
+        "applyConfirm": "Áp dụng",
+        "applied": "Đã áp dụng phiếu vào hồ sơ",
+        "allergyCodes": {
+          "PENICILLIN": "Penicillin",
+          "OTHER_ANTIBIOTIC": "Kháng sinh khác",
+          "LOCAL_ANAESTHETIC": "Thuốc tê",
+          "LATEX": "Latex (cao su)",
+          "OTHER": "Khác"
+        },
+        "reasonCodes": {
+          "CHECKUP": "Khám tổng quát",
+          "PAIN": "Đau hoặc khó chịu",
+          "CLEANING": "Lấy cao răng",
+          "OTHER": "Lý do khác"
+        }
       }
     }
   }
