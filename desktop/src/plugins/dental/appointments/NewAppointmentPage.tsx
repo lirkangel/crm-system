@@ -29,11 +29,12 @@ const SEARCH_DEBOUNCE_MS = 300;
 const MIN_DURATION = 5;
 const MAX_DURATION = 480;
 const PHONE_LIKE = /^[\d+\s().-]+$/;
-/** Digits a phone search needs before it is sent (after the +84 country code): the server refuses a partial number. */
-const MIN_PHONE_DIGITS = 9;
+/** The server's Vietnamese mobile rule (Phones.java): 0 or +84, a mobile prefix, eight more digits. */
+const VN_MOBILE = /^(?:\+84|0)[35789]\d{8}$/;
 
-function phoneDigits(q: string): number {
-  return q.replace(/\D/g, "").replace(/^84/, "").length;
+/** Whether the server would accept this phone; it ignores spaces, dots and dashes and refuses anything else. */
+function isSearchablePhone(q: string): boolean {
+  return VN_MOBILE.test(q.replace(/[\s.-]/g, ""));
 }
 
 /** The patient-form field named by a server field path such as "newPatient.phone". */
@@ -196,8 +197,8 @@ function PatientPicker({
   }, [text]);
   // A phone number searches by phone, anything else by name.
   const phoneLike = PHONE_LIKE.test(q);
-  // A number still being typed is not searched: the server would refuse it as an invalid phone.
-  const typingPhone = phoneLike && phoneDigits(q) < MIN_PHONE_DIGITS;
+  // A number the server would refuse (still being typed, or not a mobile) is not searched.
+  const typingPhone = phoneLike && !isSearchablePhone(q);
   const query: PatientSearch = phoneLike ? { phone: q } : { q };
   const patients = usePatientSearch(query, q !== "" && !typingPhone);
 

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -111,6 +111,28 @@ describe("NewAppointmentPage", () => {
     await screen.findByRole("button", { name: "Nguyen Van A" });
     expect(dental.searchPatients).toHaveBeenCalledTimes(1);
     expect(dental.searchPatients).toHaveBeenCalledWith({ marker: "api" }, { phone: "0901234567" });
+  });
+
+  it("a_number_one_digit_short_or_without_plus_is_not_searched", async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderPage();
+    const box = screen.getByRole("searchbox", { name: "Tìm bệnh nhân" });
+    for (const partial of ["090123456", "84901234567", "(090) 123 4567"]) {
+      await u.clear(box);
+      await u.type(box, partial);
+      // Past the search debounce (only Date is faked here).
+      await act(() => new Promise((r) => setTimeout(r, 400)));
+      expect(screen.getByText(/Nhập đủ số điện thoại/)).toBeInTheDocument();
+    }
+    expect(dental.searchPatients).not.toHaveBeenCalled();
+  });
+
+  it("a_plus84_number_with_spaces_dots_or_dashes_searches_by_phone", async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderPage();
+    await u.type(screen.getByRole("searchbox", { name: "Tìm bệnh nhân" }), "+84 901.234-567");
+    await screen.findByRole("button", { name: "Nguyen Van A" });
+    expect(dental.searchPatients).toHaveBeenCalledWith({ marker: "api" }, { phone: "+84 901.234-567" });
   });
 
   it("dentist_and_reason_are_capped_at_the_server_limits", () => {

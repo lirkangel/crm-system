@@ -23,6 +23,11 @@ interface Props {
   onRefused: (err: unknown) => void;
 }
 
+/** A name as compared for the mismatch warning: one Unicode form, single spaces; case and accents still count. */
+function sameName(name: string): string {
+  return name.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
 /**
  * Confirms copying the submitted identity onto the patient record, sending the versions of the form that was read.
  * A refusal closes the dialog and the section shows it, so nothing stale is left here for the next Apply.
@@ -55,7 +60,7 @@ function ApplyBody({ form, patientName, onOpenChange, onRefused }: Omit<Props, "
   };
 
   const formName = form.identity?.fullName?.trim();
-  const nameDiffers = !!formName && formName !== patientName.trim();
+  const nameDiffers = !!formName && sameName(formName) !== sameName(patientName);
 
   return (
     <DialogContent>

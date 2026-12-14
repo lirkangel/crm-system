@@ -205,6 +205,24 @@ describe("PrevisitSection", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Họ tên trong phiếu (Nguyen Van A) khác với hồ sơ (Nguyen V. A).");
   });
 
+  it("apply_dialog_ignores_unicode_form_and_spacing_differences_in_the_name", async () => {
+    vi.mocked(dental.getPrevisit).mockResolvedValue(
+      form({ identity: { ...form().identity!, fullName: "Nguyễn  Văn An".normalize("NFD") } }),
+    );
+    const u = userEvent.setup();
+    renderSection({ status: "ARRIVED", patientName: "Nguyễn Văn An" });
+    await u.click(await screen.findByRole("button", { name: "Áp dụng vào hồ sơ bệnh nhân" }));
+    expect(screen.getByText("Hồ sơ sẽ bị ghi đè: Nguyễn Văn An")).toBeInTheDocument();
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("apply_dialog_still_flags_a_name_that_differs_only_in_accents", async () => {
+    const u = userEvent.setup();
+    renderSection({ status: "ARRIVED", patientName: "Nguyễn Văn A" });
+    await u.click(await screen.findByRole("button", { name: "Áp dụng vào hồ sơ bệnh nhân" }));
+    expect(screen.getByRole("note")).toHaveTextContent("Họ tên trong phiếu (Nguyen Van A) khác với hồ sơ (Nguyễn Văn A).");
+  });
+
   it("apply_form_changed_reloads", async () => {
     vi.mocked(dental.applyPrevisit).mockRejectedValue(new ApiError(409, "DENTAL_FORM_CHANGED", "x"));
     const u = userEvent.setup();
