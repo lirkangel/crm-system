@@ -30,6 +30,10 @@
       "reservations": "Reservations",
       "rooms": "Rooms",
       "guests": "Guests"
+    },
+    "dental": {
+      "group": "Dental",
+      "patients": "Patients"
     }
   },
   "sync": {
@@ -422,6 +426,33 @@
       "undoKeep": "Keep check-out",
       "undone": "Check-out undone",
       "undoWindow": "Check-out can only be undone on the day it happened."
+    }
+  },
+  "dental": {
+    "patients": {
+      "title": "Patients",
+      "add": "Add patient",
+      "edit": "Edit patient",
+      "search": "Search",
+      "searchName": "Name",
+      "searchPhone": "Phone",
+      "searchHint": "Enter a name or a phone number to find a patient.",
+      "empty": "No patients found.",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "dateOfBirth": "Date of birth",
+      "idType": "ID type",
+      "idTypeNone": "None",
+      "idTypes": {
+        "CCCD": "National ID (CCCD)",
+        "PASSPORT": "Passport"
+      },
+      "idNumber": "ID number",
+      "nationality": "Nationality (2-letter code)",
+      "address": "Address",
+      "required": "Required",
+      "created": "Patient added",
+      "updated": "Patient updated"
     }
   }
 }

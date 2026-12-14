@@ -30,6 +30,10 @@
       "reservations": "Đặt phòng",
       "rooms": "Phòng",
       "guests": "Khách"
+    },
+    "dental": {
+      "group": "Nha khoa",
+      "patients": "Bệnh nhân"
     }
   },
   "sync": {
@@ -421,6 +425,33 @@
       "undoKeep": "Giữ trả phòng",
       "undone": "Đã hoàn tác trả phòng",
       "undoWindow": "Chỉ có thể hoàn tác trả phòng trong ngày trả phòng."
+    }
+  },
+  "dental": {
+    "patients": {
+      "title": "Bệnh nhân",
+      "add": "Thêm bệnh nhân",
+      "edit": "Sửa bệnh nhân",
+      "search": "Tìm kiếm",
+      "searchName": "Họ tên",
+      "searchPhone": "Số điện thoại",
+      "searchHint": "Nhập họ tên hoặc số điện thoại để tìm bệnh nhân.",
+      "empty": "Không tìm thấy bệnh nhân nào.",
+      "fullName": "Họ và tên",
+      "phone": "Số điện thoại",
+      "dateOfBirth": "Ngày sinh",
+      "idType": "Loại giấy tờ",
+      "idTypeNone": "Không có",
+      "idTypes": {
+        "CCCD": "CCCD",
+        "PASSPORT": "Hộ chiếu"
+      },
+      "idNumber": "Số giấy tờ",
+      "nationality": "Quốc tịch (mã 2 chữ cái)",
+      "address": "Địa chỉ",
+      "required": "Bắt buộc",
+      "created": "Đã thêm bệnh nhân",
+      "updated": "Đã cập nhật bệnh nhân"
     }
   }
 }
