@@ -27,7 +27,7 @@ import { useReloadRequestOnStale } from "./staleState";
 const MIN_DURATION = 5;
 const MAX_DURATION = 480;
 const MAX_DENTIST = 200;
-const NEW_PATIENT = "";
+const NEW_PATIENT = "__new__";
 
 interface Props {
   request: BookingRequestView;
@@ -58,7 +58,8 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
   const [version] = useState(request.version);
   const requestedDate = clinicDate(request.startsAt);
   const requestedTime = clinicTimeOfDay(request.startsAt);
-  const [patientId, setPatientId] = useState(NEW_PATIENT);
+  // With same-phone matches nothing is preselected: the desk picks a match or "new patient" on purpose.
+  const [patientId, setPatientId] = useState<string | null>(matches.length > 0 ? null : NEW_PATIENT);
   const [date, setDate] = useState(requestedDate);
   const [time, setTime] = useState(requestedTime);
   const [duration, setDuration] = useState(String(request.durationMinutes));
@@ -67,6 +68,8 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
   const [error, setError] = useState<unknown>(null);
   // The body of the attempt that found no free chair, resent with `override` only on the explicit click.
   const [fullBody, setFullBody] = useState<ConfirmRequest | null>(null);
+  // The request was decided by someone else: the message stays, nothing more can be sent from here.
+  const [closed, setClosed] = useState(false);
 
   const edit = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
@@ -85,11 +88,13 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
     } catch (err) {
       setError(err);
       if (err instanceof ApiError && err.code === "DENTAL_SLOT_FULL") setFullBody(body);
+      if (err instanceof ApiError && err.code === "DENTAL_REQUEST_CLOSED") setClosed(true);
       reloadOnStale(request.id, err);
     }
   };
 
   const submit = () => {
+    if (patientId === null) return;
     const errs: typeof errors = {};
     if (!date) errs.date = t("dental.newAppointment.required");
     if (!time) errs.time = t("dental.newAppointment.required");
@@ -122,8 +127,9 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
           {request.fullName}, {displayDate(requestedDate)} {requestedTime}. {t("dental.newAppointment.clinicTimeHint")}
         </DialogDescription>
       </DialogHeader>
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">{t("dental.requests.confirm.patient")}</legend>
+      <fieldset disabled={confirm.isPending || closed} className="m-0 grid min-w-0 gap-4 border-0 p-0">
+      <div className="grid gap-2" role="group" aria-labelledby="cf-patient">
+        <span id="cf-patient" className="mb-1 text-sm font-medium">{t("dental.requests.confirm.patient")}</span>
         {matches.map((m) => (
           <label key={m.patientId} className="flex items-center gap-2 text-sm">
             <input
@@ -144,7 +150,7 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
           />
           {t("dental.requests.confirm.newPatient")}
         </label>
-      </fieldset>
+      </div>
       <div className="flex flex-wrap items-start gap-4">
         <div className="grid gap-1">
           <Label htmlFor="cf-date">{t("dental.requests.confirm.date")}</Label>
@@ -176,6 +182,7 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
         <Input id="cf-dentist" value={dentist} aria-invalid={!!errors.dentist} onChange={(e) => edit(setDentist)(e.target.value)} />
         {errors.dentist && <p className="text-destructive text-xs">{errors.dentist}</p>}
       </div>
+      </fieldset>
       {error != null && (
         <ErrorNotice error={error} onReload={isVersionConflict(error) ? () => onOpenChange(false) : undefined} />
       )}
@@ -183,7 +190,7 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           {t("common.cancel")}
         </Button>
-        {fullBody && (
+        {fullBody && !closed && (
           <Button
             type="button"
             variant="destructive"
@@ -193,9 +200,11 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
             {t("dental.requests.confirm.bookAnyway")}
           </Button>
         )}
-        <Button type="button" disabled={confirm.isPending} onClick={submit}>
-          {t("dental.requests.confirm.submit")}
-        </Button>
+        {!closed && (
+          <Button type="button" disabled={confirm.isPending || patientId === null} onClick={submit}>
+            {t("dental.requests.confirm.submit")}
+          </Button>
+        )}
       </DialogFooter>
     </DialogContent>
   );

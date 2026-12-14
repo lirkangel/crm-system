@@ -200,6 +200,57 @@ describe("RequestPage", () => {
       expect(await screen.findByTestId("where")).toHaveTextContent("/dental/appointments/a9");
     });
 
+    it("with matches nothing is preselected and Confirm waits for a choice", async () => {
+      vi.mocked(dental.getBookingRequest).mockResolvedValue(
+        detail({ matches: [{ patientId: "p1", fullName: "Tran Thi B", dateOfBirth: "1990-05-06" }] }),
+      );
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openConfirm(u);
+      for (const radio of within(dialog).getAllByRole("radio")) expect(radio).not.toBeChecked();
+      const submit = within(dialog).getByRole("button", { name: "Xác nhận và đặt lịch" });
+      expect(submit).toBeDisabled();
+      await u.click(within(dialog).getByRole("radio", { name: "Tạo bệnh nhân mới từ yêu cầu" }));
+      expect(submit).toBeEnabled();
+    });
+
+    it("without matches new patient is the default", async () => {
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openConfirm(u);
+      expect(within(dialog).getByRole("radio", { name: "Tạo bệnh nhân mới từ yêu cầu" })).toBeChecked();
+      expect(within(dialog).getByRole("button", { name: "Xác nhận và đặt lịch" })).toBeEnabled();
+    });
+
+    it("fields are locked while a confirm is on its way", async () => {
+      let release: (a: AppointmentView) => void = () => {};
+      vi.mocked(dental.confirmBookingRequest).mockReturnValue(new Promise((r) => (release = r)));
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openConfirm(u);
+      await u.click(within(dialog).getByRole("button", { name: "Xác nhận và đặt lịch" }));
+      await waitFor(() => expect(within(dialog).getByLabelText("Giờ bắt đầu")).toBeDisabled());
+      expect(within(dialog).getByLabelText("Thời lượng (phút)")).toBeDisabled();
+      expect(within(dialog).getByLabelText("Nha sĩ (không bắt buộc)")).toBeDisabled();
+      expect(within(dialog).getByRole("radio", { name: "Tạo bệnh nhân mới từ yêu cầu" })).toBeDisabled();
+      release(appointment);
+      await screen.findByTestId("where");
+    });
+
+    it("a changed duration is sent", async () => {
+      vi.mocked(dental.confirmBookingRequest).mockResolvedValue(appointment);
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openConfirm(u);
+      const duration = within(dialog).getByLabelText("Thời lượng (phút)");
+      await u.clear(duration);
+      await u.type(duration, "45");
+      await u.click(within(dialog).getByRole("button", { name: "Xác nhận và đặt lịch" }));
+      await waitFor(() =>
+        expect(dental.confirmBookingRequest).toHaveBeenCalledWith(apiClient, "r1", { durationMinutes: 45 }, 4),
+      );
+    });
+
     it("choosing a match sends its patientId", async () => {
       vi.mocked(dental.getBookingRequest).mockResolvedValue(
         detail({ matches: [{ patientId: "p1", fullName: "Tran Thi B", dateOfBirth: "1990-05-06" }] }),
@@ -312,6 +363,7 @@ describe("RequestPage", () => {
       await u.click(within(dialog).getByRole("button", { name: "Xác nhận và đặt lịch" }));
       expect(await within(dialog).findByText("Yêu cầu này đã được người khác xử lý.")).toBeInTheDocument();
       await waitFor(() => expect(dental.getBookingRequest).toHaveBeenCalled());
+      expect(within(dialog).queryByRole("button", { name: "Xác nhận và đặt lịch" })).not.toBeInTheDocument();
     });
 
     it("a version conflict shows the message and refetches", async () => {
@@ -385,6 +437,19 @@ describe("RequestPage", () => {
       vi.mocked(dental.getBookingRequest).mockClear();
       await u.click(within(dialog).getByRole("button", { name: "Từ chối yêu cầu" }));
       expect(await within(dialog).findByText("Yêu cầu này đã được người khác xử lý.")).toBeInTheDocument();
+      await waitFor(() => expect(dental.getBookingRequest).toHaveBeenCalled());
+      expect(within(dialog).queryByRole("button", { name: "Từ chối yêu cầu" })).not.toBeInTheDocument();
+    });
+
+    it("a version conflict shows the reload message and refetches", async () => {
+      vi.mocked(dental.declineBookingRequest).mockRejectedValue(new ApiError(409, "CONFLICT", "x"));
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openDecline(u);
+      vi.mocked(dental.getBookingRequest).mockClear();
+      await u.click(within(dialog).getByRole("button", { name: "Từ chối yêu cầu" }));
+      expect(await within(dialog).findByText(/đã được người khác thay đổi/)).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Tải lại" })).toBeInTheDocument();
       await waitFor(() => expect(dental.getBookingRequest).toHaveBeenCalled());
     });
   });

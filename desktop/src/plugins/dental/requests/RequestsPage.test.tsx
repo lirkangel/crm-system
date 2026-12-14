@@ -43,12 +43,12 @@ function Where() {
   );
 }
 
-function renderPage() {
+function renderPage(entry = "/dental/requests") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/dental/requests"]}>
+        <MemoryRouter initialEntries={[entry]}>
           <Routes>
             <Route path="/dental/requests" element={<RequestsPage />} />
             <Route path="/dental/requests/:id" element={<Where />} />
@@ -76,6 +76,8 @@ describe("RequestsPage", () => {
     expect(within(table).getByText("Tran Thi B")).toBeInTheDocument();
     expect(within(table).getByText(/20\/12\/2026 09:00/)).toBeInTheDocument();
     expect(within(table).getByText("Đau hoặc khó chịu")).toBeInTheDocument();
+    expect(within(table).getByText("BK-1")).toBeInTheDocument();
+    expect(within(table).getByText("06/05/1990")).toBeInTheDocument();
     expect(dental.listBookingRequests).toHaveBeenCalledWith(apiClient, { status: "PENDING" });
   });
 
@@ -117,6 +119,21 @@ describe("RequestsPage", () => {
     renderPage();
     await user.click(await screen.findByText("Tran Thi B"));
     expect(await screen.findByTestId("where")).toHaveTextContent('/dental/requests/r1 {"from":"/dental/requests"}');
+  });
+
+  it("keeps the tab and dates in the URL, so the view is restored from the back target", async () => {
+    const user = userEvent.setup();
+    renderPage("/dental/requests?status=DECLINED&from=2026-12-01");
+    await screen.findByText("Tran Thi B");
+    expect(dental.listBookingRequests).toHaveBeenLastCalledWith(apiClient, {
+      status: "DECLINED",
+      from: "2026-12-01",
+    });
+    expect(screen.getByRole("tab", { name: "Đã từ chối" })).toHaveAttribute("data-state", "active");
+    await user.click(screen.getByText("Tran Thi B"));
+    expect(await screen.findByTestId("where")).toHaveTextContent(
+      '/dental/requests/r1 {"from":"/dental/requests?status=DECLINED&from=2026-12-01"}',
+    );
   });
 
   it("shows an empty message", async () => {

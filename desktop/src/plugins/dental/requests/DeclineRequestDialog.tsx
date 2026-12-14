@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ApiError } from "@/api/client";
 import { isVersionConflict } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +46,7 @@ function DeclineBody({ request, onOpenChange }: Omit<Props, "open">) {
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [closed, setClosed] = useState(false);
 
   const submit = async () => {
     const trimmed = reason.trim();
@@ -64,6 +66,7 @@ function DeclineBody({ request, onOpenChange }: Omit<Props, "open">) {
       onOpenChange(false);
     } catch (err) {
       setError(err);
+      if (err instanceof ApiError && err.code === "DENTAL_REQUEST_CLOSED") setClosed(true);
       reloadOnStale(request.id, err);
     }
   };
@@ -91,9 +94,11 @@ function DeclineBody({ request, onOpenChange }: Omit<Props, "open">) {
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           {t("dental.requests.decline.keep")}
         </Button>
-        <Button type="button" variant="destructive" disabled={decline.isPending} onClick={() => void submit()}>
-          {t("dental.requests.decline.submit")}
-        </Button>
+        {!closed && (
+          <Button type="button" variant="destructive" disabled={decline.isPending} onClick={() => void submit()}>
+            {t("dental.requests.decline.submit")}
+          </Button>
+        )}
       </DialogFooter>
     </DialogContent>
   );
