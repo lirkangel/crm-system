@@ -107,6 +107,7 @@ export function PatientsPage() {
                   <TableHead>{t("dental.patients.fullName")}</TableHead>
                   <TableHead>{t("dental.patients.phone")}</TableHead>
                   <TableHead>{t("dental.patients.dateOfBirth")}</TableHead>
+                  <TableHead>{t("dental.patients.idNumber")}</TableHead>
                   {canWrite && <TableHead />}
                 </TableRow>
               </TableHeader>
@@ -116,6 +117,7 @@ export function PatientsPage() {
                     <TableCell className="font-medium">{p.fullName}</TableCell>
                     <TableCell>{p.phone}</TableCell>
                     <TableCell>{showDate(p.dateOfBirth)}</TableCell>
+                    <TableCell>{p.idNumber ?? ""}</TableCell>
                     {canWrite && (
                       <TableCell className="text-right">
                         <Button size="sm" variant="outline" onClick={() => setEditing(p)}>

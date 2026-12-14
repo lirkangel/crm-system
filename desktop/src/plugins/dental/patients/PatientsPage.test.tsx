@@ -68,6 +68,8 @@ describe("PatientsPage", () => {
 
     expect(await screen.findByText("Nguyen Van A")).toBeInTheDocument();
     expect(screen.getByText("17/05/1990")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Số giấy tờ" })).toBeInTheDocument();
+    expect(screen.getByText("079090000001")).toBeInTheDocument();
     expect(dental.searchPatients).toHaveBeenCalledWith({ marker: "api" }, { q: "Nguyen" });
   });
 
@@ -177,6 +179,27 @@ describe("PatientsPage", () => {
       expect.objectContaining({ fullName: "Nguyen Van B", dateOfBirth: "1990-05-17", idType: "CCCD" }),
       3,
     );
+  });
+
+  it("editing_a_patient_with_id_type_other_or_an_unknown_one_shows_it_not_none", async () => {
+    user(["dental.patients.read", "dental.patients.write"]);
+    const u = userEvent.setup();
+    vi.mocked(dental.searchPatients).mockResolvedValue([{ ...PATIENT, idType: "OTHER" }]);
+    const first = renderPage();
+    await u.type(screen.getByLabelText("Họ tên"), "Nguyen");
+    await u.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+    await screen.findByText("Nguyen Van A");
+    await u.click(screen.getByRole("button", { name: "Sửa" }));
+    expect(screen.getByLabelText("Loại giấy tờ")).toHaveDisplayValue("Giấy tờ khác");
+    first.unmount();
+
+    vi.mocked(dental.searchPatients).mockResolvedValue([{ ...PATIENT, idType: "DRIVING" }]);
+    renderPage();
+    await u.type(screen.getByLabelText("Họ tên"), "Nguyen");
+    await u.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+    await screen.findByText("Nguyen Van A");
+    await u.click(screen.getByRole("button", { name: "Sửa" }));
+    expect(screen.getByLabelText("Loại giấy tờ")).toHaveDisplayValue("DRIVING");
   });
 
   it("edit_conflict_shows_reload_message_and_reload_refetches", async () => {

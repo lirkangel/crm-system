@@ -14,7 +14,7 @@ interface PatientFormProps {
   idPrefix?: string;
 }
 
-const ID_TYPES = ["CCCD", "PASSPORT"] as const;
+const ID_TYPES = ["CCCD", "PASSPORT", "OTHER"] as const;
 
 /** Controlled patient fields; reused inline by the new-appointment flow. */
 export function PatientForm({ value, onChange, errors = {}, idPrefix = "patient" }: PatientFormProps) {
@@ -55,6 +55,10 @@ export function PatientForm({ value, onChange, errors = {}, idPrefix = "patient"
           onChange={(e) => set("idType", e.target.value)}
         >
           <option value="">{t("dental.patients.idTypeNone")}</option>
+          {/* A value the server holds that this list does not know still shows, as itself, instead of "None". */}
+          {value.idType !== "" && !(ID_TYPES as readonly string[]).includes(value.idType) && (
+            <option value={value.idType}>{value.idType}</option>
+          )}
           {ID_TYPES.map((id) => (
             <option key={id} value={id}>
               {t(`dental.patients.idTypes.${id}`)}
