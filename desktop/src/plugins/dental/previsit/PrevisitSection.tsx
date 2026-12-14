@@ -21,6 +21,14 @@ import { ApplyPrevisitDialog } from "./ApplyPrevisitDialog";
 const clinicStamp = (iso: string) => `${displayDate(clinicDate(iso))} ${clinicTimeOfDay(iso)}`;
 const EDITABLE_FIELDS = ["fullName", "dateOfBirth", "idType", "idNumber", "nationality", "address"];
 
+function countryName(code: string, language: string): string {
+  try {
+    return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid gap-0.5">
@@ -49,7 +57,7 @@ export function PrevisitSection({ appointment }: Props) {
 }
 
 function PrevisitBody({ appointmentId, canApply }: { appointmentId: string; canApply: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const query = usePrevisit(appointmentId);
   const [applyOpen, setApplyOpen] = useState(false);
@@ -97,9 +105,9 @@ function PrevisitBody({ appointmentId, canApply }: { appointmentId: string; canA
               <>
                 <Row label={t(`${p}fullName`)}>{form.identity.fullName}</Row>
                 <Row label={t(`${p}dateOfBirth`)}>{displayDate(form.identity.dateOfBirth)}</Row>
-                <Row label={t(`${p}idType`)}>{form.identity.idType}</Row>
+                <Row label={t(`${p}idType`)}>{t(`${p}idTypes.${form.identity.idType}`, { defaultValue: form.identity.idType })}</Row>
                 <Row label={t(`${p}idNumber`)}>{form.identity.idNumber}</Row>
-                <Row label={t(`${p}nationality`)}>{form.identity.nationality}</Row>
+                <Row label={t(`${p}nationality`)}>{countryName(form.identity.nationality, i18n.language)}</Row>
                 <Row label={t(`${p}address`)}>{form.identity.address ?? ""}</Row>
               </>
             ) : (
@@ -166,7 +174,13 @@ function PrevisitBody({ appointmentId, canApply }: { appointmentId: string; canA
 
           {canApply && (
             <div>
-              <Button type="button" onClick={() => setApplyOpen(true)}>
+              <Button
+                type="button"
+                onClick={() => {
+                  setRefusal(null);
+                  setApplyOpen(true);
+                }}
+              >
                 {t(`${p}apply`)}
               </Button>
             </div>

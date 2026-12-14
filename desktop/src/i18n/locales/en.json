@@ -572,6 +572,11 @@
         "applyKeep": "Do not apply",
         "applyConfirm": "Apply",
         "applied": "Form applied to the patient record",
+        "idTypes": {
+          "CCCD": "Citizen ID (CCCD)",
+          "PASSPORT": "Passport",
+          "OTHER": "Other document"
+        },
         "allergyCodes": {
           "PENICILLIN": "Penicillin",
           "OTHER_ANTIBIOTIC": "Other antibiotic",

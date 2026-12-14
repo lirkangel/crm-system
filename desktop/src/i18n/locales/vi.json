@@ -571,6 +571,11 @@
         "applyKeep": "Không áp dụng",
         "applyConfirm": "Áp dụng",
         "applied": "Đã áp dụng phiếu vào hồ sơ",
+        "idTypes": {
+          "CCCD": "CCCD",
+          "PASSPORT": "Hộ chiếu",
+          "OTHER": "Giấy tờ khác"
+        },
         "allergyCodes": {
           "PENICILLIN": "Penicillin",
           "OTHER_ANTIBIOTIC": "Kháng sinh khác",

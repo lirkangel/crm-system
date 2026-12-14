@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ErrorNotice } from "@/plugins/hotel/ErrorNotice";
 import { useApplyPrevisit } from "../hooks";
 import type { PrevisitView } from "../types";
 
@@ -22,8 +21,19 @@ interface Props {
   onRefused: (err: unknown) => void;
 }
 
-/** Confirms copying the submitted identity onto the patient record, sending the versions of the form that was read. */
+/**
+ * Confirms copying the submitted identity onto the patient record, sending the versions of the form that was read.
+ * A refusal closes the dialog and the section shows it, so nothing stale is left here for the next Apply.
+ */
 export function ApplyPrevisitDialog({ form, open, onOpenChange, onRefused }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open && <ApplyBody form={form} onOpenChange={onOpenChange} onRefused={onRefused} />}
+    </Dialog>
+  );
+}
+
+function ApplyBody({ form, onOpenChange, onRefused }: Omit<Props, "open">) {
   const { t } = useTranslation();
   const apply = useApplyPrevisit();
 
@@ -43,30 +53,19 @@ export function ApplyPrevisitDialog({ form, open, onOpenChange, onRefused }: Pro
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) apply.reset();
-      }}
-    >
-      {open && (
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("dental.appointment.previsit.applyTitle")}</DialogTitle>
-            <DialogDescription>{t("dental.appointment.previsit.applyBody")}</DialogDescription>
-          </DialogHeader>
-          {apply.error && <ErrorNotice error={apply.error} />}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t("dental.appointment.previsit.applyKeep")}
-            </Button>
-            <Button type="button" disabled={apply.isPending} onClick={() => void confirm()}>
-              {t("dental.appointment.previsit.applyConfirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      )}
-    </Dialog>
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{t("dental.appointment.previsit.applyTitle")}</DialogTitle>
+        <DialogDescription>{t("dental.appointment.previsit.applyBody")}</DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          {t("dental.appointment.previsit.applyKeep")}
+        </Button>
+        <Button type="button" disabled={apply.isPending} onClick={() => void confirm()}>
+          {t("dental.appointment.previsit.applyConfirm")}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
   );
 }

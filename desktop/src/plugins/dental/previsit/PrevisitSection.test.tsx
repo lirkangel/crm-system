@@ -213,6 +213,38 @@ describe("PrevisitSection", () => {
     await waitFor(() => expect(dental.getPrevisit).toHaveBeenCalledTimes(2));
   });
 
+  it("reopening_apply_after_a_refusal_shows_no_stale_error_and_success_clears_the_notice", async () => {
+    vi.mocked(dental.applyPrevisit).mockRejectedValueOnce(new ApiError(409, "DENTAL_FORM_CHANGED", "x"));
+    vi.mocked(dental.applyPrevisit).mockResolvedValueOnce({} as never);
+    const u = userEvent.setup();
+    renderSection();
+    await u.click(await screen.findByRole("button", { name: "Áp dụng vào hồ sơ bệnh nhân" }));
+    await u.click(screen.getByRole("button", { name: "Áp dụng" }));
+    const msg = "Bệnh nhân vừa sửa phiếu; hãy đọc lại trước khi áp dụng.";
+    expect(await screen.findByText(msg)).toBeInTheDocument();
+
+    await u.click(screen.getByRole("button", { name: "Áp dụng vào hồ sơ bệnh nhân" }));
+    expect(screen.getByText(/Chỉ các thông tin bệnh nhân đã điền/)).toBeInTheDocument();
+    expect(screen.queryByText(msg)).not.toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Áp dụng" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đã áp dụng phiếu vào hồ sơ"));
+    expect(screen.queryByText(msg)).not.toBeInTheDocument();
+  });
+
+  it("apply_invalid_state_refetches_the_appointment", async () => {
+    vi.mocked(dental.applyPrevisit).mockRejectedValue(new ApiError(409, "DENTAL_INVALID_STATE", "x"));
+    vi.mocked(dental.getAppointment).mockResolvedValue(appt());
+    const qc = newClient();
+    render(wrap(qc, <PrevisitSection appointment={appt()} />));
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "Áp dụng vào hồ sơ bệnh nhân" }));
+    await u.click(screen.getByRole("button", { name: "Áp dụng" }));
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith({ queryKey: dentalKeys.appointment("a1") }),
+    );
+  });
+
   it("a_failed_read_is_shown_through_the_mapper", async () => {
     vi.mocked(dental.getPrevisit).mockRejectedValue(new ApiError(403, "FORBIDDEN", "x"));
     renderSection();
