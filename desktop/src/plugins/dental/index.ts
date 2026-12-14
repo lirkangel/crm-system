@@ -1,9 +1,17 @@
 import { createElement } from "react";
+import { useParams } from "react-router";
 
 import type { DesktopPlugin } from "@/plugins/types";
+import { AppointmentPage } from "./appointments/AppointmentPage";
 import { DayPage } from "./appointments/DayPage";
 import { NewAppointmentPage } from "./appointments/NewAppointmentPage";
 import { PatientsPage } from "./patients/PatientsPage";
+
+/** A new appointment id is a new page: no dialog, link or action error carries over from the last one. */
+function AppointmentPageById() {
+  const { id } = useParams<{ id: string }>();
+  return createElement(AppointmentPage, { key: id });
+}
 
 /** Dental clinic plugin. */
 export const dentalPlugin: DesktopPlugin = {
@@ -16,6 +24,7 @@ export const dentalPlugin: DesktopPlugin = {
   routes: [
     { path: "/dental", permission: "dental.appointments.read", element: createElement(DayPage) },
     { path: "/dental/appointments/new", permission: "dental.appointments.write", element: createElement(NewAppointmentPage) },
+    { path: "/dental/appointments/:id", permission: "dental.appointments.read", element: createElement(AppointmentPageById) },
     { path: "/dental/patients", permission: "dental.patients.read", element: createElement(PatientsPage) },
   ],
 };

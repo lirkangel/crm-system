@@ -454,7 +454,8 @@
         "ARRIVED": "Arrived",
         "CANCELLED": "Cancelled",
         "NO_SHOW": "No-show"
-      }
+      },
+      "phone": "Phone"
     },
     "newAppointment": {
       "title": "New appointment",
@@ -500,6 +501,44 @@
       "required": "Required",
       "created": "Patient added",
       "updated": "Patient updated"
+    },
+    "appointment": {
+      "back": "Back",
+      "notFound": "Appointment not found.",
+      "createdAt": "Created",
+      "cancel": "Cancel appointment",
+      "cancelled": "Appointment cancelled",
+      "cancelTitle": "Cancel this appointment?",
+      "cancelBody": "{{name}}'s appointment at {{time}} on {{date}} will be cancelled.",
+      "cancelKeep": "Keep appointment",
+      "cancelConfirm": "Cancel appointment",
+      "reschedule": {
+        "open": "Reschedule",
+        "title": "Reschedule appointment",
+        "done": "Appointment rescheduled",
+        "dentistTooLong": "The dentist name is at most {{max}} characters."
+      },
+      "link": {
+        "title": "Patient visit link",
+        "active": "A link is active",
+        "none": "No link yet",
+        "expires": "expires {{date}}",
+        "create": "Create link",
+        "regenerate": "Regenerate link",
+        "regenerateHint": "The old link stops working.",
+        "revoke": "Revoke link",
+        "revokeTitle": "Revoke this link?",
+        "revokeBody": "The patient will no longer be able to use the current link.",
+        "revokeKeep": "Keep link",
+        "revokeConfirm": "Revoke",
+        "revoked": "Link revoked",
+        "created": "Link created",
+        "newLink": "Patient link (shown once, copy it now)",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy the link",
+        "dismiss": "Hide link"
+      }
     }
   }
 }

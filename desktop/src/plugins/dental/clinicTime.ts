@@ -44,6 +44,16 @@ export function useClinicToday(): string {
   return today;
 }
 
+/** The current instant, re-read every minute so a screen left open notices that a start time has passed. */
+export function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), TICK_MS);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
 /** A clinic date (yyyy-MM-dd) and time (HH:mm) as the ISO instant the server expects. */
 export function toClinicDateTime(date: string, time: string): string {
   return `${date}T${time}:00${CLINIC_OFFSET}`;

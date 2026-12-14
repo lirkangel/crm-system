@@ -453,7 +453,8 @@
         "ARRIVED": "Đã đến",
         "CANCELLED": "Đã hủy",
         "NO_SHOW": "Không đến"
-      }
+      },
+      "phone": "Điện thoại"
     },
     "newAppointment": {
       "title": "Lịch hẹn mới",
@@ -499,6 +500,44 @@
       "required": "Bắt buộc",
       "created": "Đã thêm bệnh nhân",
       "updated": "Đã cập nhật bệnh nhân"
+    },
+    "appointment": {
+      "back": "Quay lại",
+      "notFound": "Không tìm thấy lịch hẹn này.",
+      "createdAt": "Tạo lúc",
+      "cancel": "Hủy lịch hẹn",
+      "cancelled": "Đã hủy lịch hẹn",
+      "cancelTitle": "Hủy lịch hẹn này?",
+      "cancelBody": "Lịch hẹn của {{name}} lúc {{time}} ngày {{date}} sẽ bị hủy.",
+      "cancelKeep": "Giữ lịch hẹn",
+      "cancelConfirm": "Hủy lịch hẹn",
+      "reschedule": {
+        "open": "Đổi lịch",
+        "title": "Đổi lịch hẹn",
+        "done": "Đã đổi lịch hẹn",
+        "dentistTooLong": "Tên nha sĩ tối đa {{max}} ký tự."
+      },
+      "link": {
+        "title": "Liên kết khám cho bệnh nhân",
+        "active": "Đang có liên kết",
+        "none": "Chưa có liên kết",
+        "expires": "hết hạn {{date}}",
+        "create": "Tạo liên kết",
+        "regenerate": "Tạo lại liên kết",
+        "regenerateHint": "Liên kết cũ sẽ không còn dùng được.",
+        "revoke": "Thu hồi liên kết",
+        "revokeTitle": "Thu hồi liên kết này?",
+        "revokeBody": "Bệnh nhân sẽ không dùng được liên kết hiện tại nữa.",
+        "revokeKeep": "Giữ liên kết",
+        "revokeConfirm": "Thu hồi",
+        "revoked": "Đã thu hồi liên kết",
+        "created": "Đã tạo liên kết",
+        "newLink": "Liên kết cho bệnh nhân (chỉ hiện một lần, hãy sao chép ngay)",
+        "copy": "Sao chép liên kết",
+        "copied": "Đã sao chép liên kết",
+        "copyFailed": "Không thể sao chép liên kết",
+        "dismiss": "Ẩn liên kết"
+      }
     }
   }
 }
