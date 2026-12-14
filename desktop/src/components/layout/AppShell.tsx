@@ -99,7 +99,7 @@ export function AppShell() {
             </section>
           ))}
         </nav>
-        <main className="min-w-0 flex-1">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>

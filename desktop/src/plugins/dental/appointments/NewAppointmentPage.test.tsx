@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/ApiProvider", () => ({ useApi: () => ({ marker: "api" }) }));
 vi.mock("@/auth/useCurrentUser", () => ({ useCurrentUser: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 vi.mock("../api", () => ({ bookAppointment: vi.fn(), searchPatients: vi.fn() }));
 
 import { ApiError } from "@/api/client";
@@ -95,6 +97,26 @@ describe("NewAppointmentPage", () => {
     expect(body).toMatchObject({ patientId: "p1", startsAt: "2026-12-20T09:00:00+07:00", durationMinutes: 30 });
     expect(body.newPatient).toBeUndefined();
     expect(dental.searchPatients).toHaveBeenCalledWith({ marker: "api" }, { q: "Nguyen" });
+    expect(toast.success).toHaveBeenCalledWith("Đã tạo lịch hẹn");
+  });
+
+  it("a_partial_phone_is_not_searched_and_shows_a_hint_until_it_looks_complete", async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderPage();
+    const box = screen.getByRole("searchbox", { name: "Tìm bệnh nhân" });
+    await u.type(box, "090123");
+    expect(await screen.findByText(/Nhập đủ số điện thoại/)).toBeInTheDocument();
+    expect(dental.searchPatients).not.toHaveBeenCalled();
+    await u.type(box, "4567");
+    await screen.findByRole("button", { name: "Nguyen Van A" });
+    expect(dental.searchPatients).toHaveBeenCalledTimes(1);
+    expect(dental.searchPatients).toHaveBeenCalledWith({ marker: "api" }, { phone: "0901234567" });
+  });
+
+  it("dentist_and_reason_are_capped_at_the_server_limits", () => {
+    renderPage();
+    expect(screen.getByLabelText("Nha sĩ (không bắt buộc)")).toHaveAttribute("maxlength", "200");
+    expect(screen.getByLabelText("Lý do khám (không bắt buộc)")).toHaveAttribute("maxlength", "500");
   });
 
   it("a_phone_number_searches_by_phone", async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { toast } from "sonner";
 
 import { ApiError } from "@/api/client";
 import { describeError } from "@/api/errors";
@@ -28,6 +29,12 @@ const SEARCH_DEBOUNCE_MS = 300;
 const MIN_DURATION = 5;
 const MAX_DURATION = 480;
 const PHONE_LIKE = /^[\d+\s().-]+$/;
+/** Digits a phone search needs before it is sent (after the +84 country code): the server refuses a partial number. */
+const MIN_PHONE_DIGITS = 9;
+
+function phoneDigits(q: string): number {
+  return q.replace(/\D/g, "").replace(/^84/, "").length;
+}
 
 /** The patient-form field named by a server field path such as "newPatient.phone". */
 function patientFieldOf(err: unknown): (typeof PATIENT_FIELDS)[number] | null {
@@ -88,6 +95,7 @@ export function NewAppointmentPage() {
     submitting.current = true;
     try {
       const created = await book.mutateAsync(body);
+      toast.success(t("dental.newAppointment.created"));
       navigate(`/dental/appointments/${created.id}`);
     } catch (err) {
       const field = newPatientMode ? patientFieldOf(err) : null;
@@ -131,11 +139,11 @@ export function NewAppointmentPage() {
       <p className="text-muted-foreground text-xs">{t("dental.newAppointment.clinicTimeHint")}</p>
       <div className="grid gap-1">
         <Label htmlFor="na-dentist">{t("dental.newAppointment.dentist")}</Label>
-        <Input id="na-dentist" value={dentist} maxLength={120} onChange={(e) => setDentist(e.target.value)} />
+        <Input id="na-dentist" value={dentist} maxLength={200} onChange={(e) => setDentist(e.target.value)} />
       </div>
       <div className="grid gap-1">
         <Label htmlFor="na-reason">{t("dental.newAppointment.reason")}</Label>
-        <Input id="na-reason" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
+        <Input id="na-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
       </div>
 
       <section className="grid gap-3 rounded-md border p-3">
@@ -187,8 +195,11 @@ function PatientPicker({
     return () => clearTimeout(id);
   }, [text]);
   // A phone number searches by phone, anything else by name.
-  const query: PatientSearch = PHONE_LIKE.test(q) ? { phone: q } : { q };
-  const patients = usePatientSearch(query, q !== "");
+  const phoneLike = PHONE_LIKE.test(q);
+  // A number still being typed is not searched: the server would refuse it as an invalid phone.
+  const typingPhone = phoneLike && phoneDigits(q) < MIN_PHONE_DIGITS;
+  const query: PatientSearch = phoneLike ? { phone: q } : { q };
+  const patients = usePatientSearch(query, q !== "" && !typingPhone);
 
   return (
     <div className="grid gap-2">
@@ -202,6 +213,8 @@ function PatientPicker({
       />
       {q === "" ? (
         <p className="text-muted-foreground text-sm">{t("dental.patients.searchHint")}</p>
+      ) : typingPhone ? (
+        <p className="text-muted-foreground text-sm">{t("dental.newAppointment.phoneHint")}</p>
       ) : (
         <>
           <StaleDataNotice query={patients} />

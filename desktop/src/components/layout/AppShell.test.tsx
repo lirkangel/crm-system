@@ -133,6 +133,40 @@ describe("AppShell", () => {
     expect(within(group).getAllByRole("link").map((l) => l.textContent)).toEqual(["Lễ tân", "Đặt phòng", "Phòng"]);
   });
 
+  it("main_is_the_scroll_container_so_header_and_sidebar_stay", () => {
+    renderShell();
+
+    const main = screen.getByText("page content marker").closest("main")!;
+    expect(main).toHaveClass("overflow-y-auto");
+    expect(main).toHaveClass("min-h-0");
+  });
+
+  it("lists_hotel_before_dental_and_a_dental_only_user_sees_only_dental", () => {
+    vi.mocked(useCurrentUser).mockReturnValue({
+      currentUser: { ...viewerUser, permissions: ["hotel.rooms.read", "dental.appointments.read", "dental.patients.read"] },
+      loading: false,
+    });
+    const first = renderShell();
+    const nav = screen.getByRole("navigation", { name: "Điều hướng" });
+    const headings = within(nav).getAllByRole("heading").map((h) => h.textContent);
+    expect(headings).toEqual(["Khách sạn", "Nha khoa"]);
+    expect(within(within(nav).getByRole("region", { name: "Nha khoa" })).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Lịch hẹn",
+      "Bệnh nhân",
+    ]);
+    first.unmount();
+
+    vi.mocked(useCurrentUser).mockReturnValue({
+      currentUser: { ...viewerUser, permissions: ["dental.appointments.read", "dental.bookings.read"] },
+      loading: false,
+    });
+    renderShell();
+    const nav2 = screen.getByRole("navigation", { name: "Điều hướng" });
+    expect(within(nav2).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Nha khoa"]);
+    expect(within(nav2).queryByRole("region", { name: "Khách sạn" })).toBeNull();
+    expect(within(nav2).getByRole("link", { name: "Yêu cầu đặt lịch" })).toBeInTheDocument();
+  });
+
   it("omits a plugin group the user has no keys for", () => {
     vi.mocked(useCurrentUser).mockReturnValue({ currentUser: adminUser, loading: false });
     renderShell();

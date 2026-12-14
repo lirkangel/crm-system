@@ -161,6 +161,7 @@ describe("AppointmentPage", () => {
     renderPage();
     await u.click(await screen.findByRole("button", { name: "Đã đến" }));
     await waitFor(() => expect(dental.markArrived).toHaveBeenCalledWith(apiClient, "a1"));
+    expect(toast.success).toHaveBeenCalledWith("Đã ghi nhận bệnh nhân đến");
   });
 
   it("no_show_marks_the_appointment", async () => {
@@ -170,6 +171,7 @@ describe("AppointmentPage", () => {
     renderPage();
     await u.click(await screen.findByRole("button", { name: "Không đến" }));
     await waitFor(() => expect(dental.markNoShow).toHaveBeenCalledWith(apiClient, "a1"));
+    expect(toast.success).toHaveBeenCalledWith("Đã ghi nhận bệnh nhân không đến");
   });
 
   it("a_refused_action_shows_its_message_and_reloads_the_appointment", async () => {

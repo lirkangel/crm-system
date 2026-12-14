@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { toast } from "sonner";
 
 import { ApiError } from "@/api/client";
 import { hasPermission } from "@/auth/permissions";
@@ -74,10 +75,11 @@ export function AppointmentPage() {
   const booked = a.status === "BOOKED";
   const busy = arrived.isPending || noShow.isPending;
 
-  const act = async (run: () => Promise<unknown>) => {
+  const act = async (run: () => Promise<unknown>, done: string) => {
     setActionError(null);
     try {
       await run();
+      toast.success(done);
     } catch (err) {
       setActionError(err);
       reloadOnStale(a.id, err);
@@ -120,7 +122,7 @@ export function AppointmentPage() {
       {actionError != null && <ErrorNotice error={actionError} onReload={() => void appointment.refetch()} />}
       {canWrite && booked && (
         <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={a.patientName}>
-          <Button type="button" disabled={busy} onClick={() => void act(() => arrived.mutateAsync({ appointmentId: a.id }))}>
+          <Button type="button" disabled={busy} onClick={() => void act(() => arrived.mutateAsync({ appointmentId: a.id }), t("dental.appointments.arrivedDone"))}>
             {t("dental.appointments.arrived")}
           </Button>
           {hasStarted(a.startsAt, now) && (
@@ -128,7 +130,7 @@ export function AppointmentPage() {
               type="button"
               variant="outline"
               disabled={busy}
-              onClick={() => void act(() => noShow.mutateAsync({ appointmentId: a.id }))}
+              onClick={() => void act(() => noShow.mutateAsync({ appointmentId: a.id }), t("dental.appointments.noShowDone"))}
             >
               {t("dental.appointments.noShow")}
             </Button>

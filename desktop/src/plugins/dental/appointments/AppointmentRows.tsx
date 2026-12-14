@@ -25,6 +25,8 @@ interface AppointmentTableProps {
   canWrite: boolean;
   /** Disables the buttons while a write is on its way. */
   busy: boolean;
+  /** The current instant; the caller keeps it fresh so No-show appears when a start passes. */
+  now: Date;
   onArrived: (id: string) => void;
   onNoShow: (id: string) => void;
 }
@@ -36,6 +38,7 @@ export function AppointmentTable({
   emptyText,
   canWrite,
   busy,
+  now,
   onArrived,
   onNoShow,
 }: AppointmentTableProps) {
@@ -47,8 +50,6 @@ export function AppointmentTable({
   if (appointments.length === 0) {
     return <p className="text-muted-foreground text-sm">{emptyText}</p>;
   }
-  // Re-read per render; the day list refetches often enough that a stale "started" is a minute at most.
-  const now = new Date();
   return (
     <Table aria-label={caption}>
       <TableHeader>
