@@ -455,7 +455,9 @@
         "CANCELLED": "Đã hủy",
         "NO_SHOW": "Không đến"
       },
-      "phone": "Điện thoại"
+      "phone": "Điện thoại",
+      "arrivedDone": "Đã ghi nhận bệnh nhân đến",
+      "noShowDone": "Đã ghi nhận bệnh nhân không đến"
     },
     "requests": {
       "title": "Yêu cầu đặt lịch",
@@ -501,7 +503,8 @@
         "dentistTooLong": "Tên nha sĩ tối đa {{max}} ký tự.",
         "submit": "Xác nhận và đặt lịch",
         "bookAnyway": "Vẫn đặt lịch",
-        "done": "Đã xác nhận yêu cầu và đặt lịch hẹn"
+        "done": "Đã xác nhận yêu cầu và đặt lịch hẹn",
+        "cannotCheckMatches": "Bạn không có quyền xem bệnh nhân, nên không kiểm tra được hồ sơ cùng số điện thoại; sẽ tạo hồ sơ bệnh nhân mới."
       },
       "decline": {
         "open": "Từ chối",
@@ -532,7 +535,9 @@
       "invalidDuration": "Thời lượng phải từ {{min}} đến {{max}} phút.",
       "patientRequired": "Hãy chọn một bệnh nhân.",
       "create": "Tạo lịch hẹn",
-      "creating": "Đang tạo…"
+      "creating": "Đang tạo…",
+      "created": "Đã tạo lịch hẹn",
+      "phoneHint": "Nhập đủ số điện thoại để tìm theo số điện thoại, hoặc nhập họ tên."
     },
     "patients": {
       "title": "Bệnh nhân",
@@ -550,7 +555,8 @@
       "idTypeNone": "Không có",
       "idTypes": {
         "CCCD": "CCCD",
-        "PASSPORT": "Hộ chiếu"
+        "PASSPORT": "Hộ chiếu",
+        "OTHER": "Giấy tờ khác"
       },
       "idNumber": "Số giấy tờ",
       "nationality": "Quốc tịch (mã 2 chữ cái)",
@@ -646,7 +652,9 @@
           "PAIN": "Đau hoặc khó chịu",
           "CLEANING": "Lấy cao răng",
           "OTHER": "Lý do khác"
-        }
+        },
+        "applyTarget": "Hồ sơ sẽ bị ghi đè: {{name}}",
+        "applyNameDiffers": "Họ tên trong phiếu ({{formName}}) khác với hồ sơ ({{name}})."
       }
     }
   }

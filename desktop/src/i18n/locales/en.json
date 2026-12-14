@@ -448,7 +448,6 @@
       "formSubmitted": "Form submitted",
       "arrived": "Arrived",
       "noShow": "No-show",
-      "pendingRequests": "{{count}} online booking requests waiting.",
       "openRequests": "View requests",
       "status": {
         "BOOKED": "Booked",
@@ -456,7 +455,11 @@
         "CANCELLED": "Cancelled",
         "NO_SHOW": "No-show"
       },
-      "phone": "Phone"
+      "phone": "Phone",
+      "arrivedDone": "Patient marked as arrived",
+      "noShowDone": "Patient marked as no-show",
+      "pendingRequests_one": "{{count}} online booking request waiting.",
+      "pendingRequests_other": "{{count}} online booking requests waiting."
     },
     "requests": {
       "title": "Booking requests",
@@ -502,7 +505,8 @@
         "dentistTooLong": "Dentist name is at most {{max}} characters.",
         "submit": "Confirm and book",
         "bookAnyway": "Book anyway",
-        "done": "Request confirmed and appointment booked"
+        "done": "Request confirmed and appointment booked",
+        "cannotCheckMatches": "You cannot view patients, so existing patients with this phone cannot be checked; a new patient record will be created."
       },
       "decline": {
         "open": "Decline",
@@ -533,7 +537,9 @@
       "invalidDuration": "Duration must be {{min}} to {{max}} minutes.",
       "patientRequired": "Choose a patient.",
       "create": "Create appointment",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "created": "Appointment booked",
+      "phoneHint": "Enter the full phone number to search by phone, or type a name."
     },
     "patients": {
       "title": "Patients",
@@ -551,7 +557,8 @@
       "idTypeNone": "None",
       "idTypes": {
         "CCCD": "National ID (CCCD)",
-        "PASSPORT": "Passport"
+        "PASSPORT": "Passport",
+        "OTHER": "Other document"
       },
       "idNumber": "ID number",
       "nationality": "Nationality (2-letter code)",
@@ -647,7 +654,9 @@
           "PAIN": "Pain or discomfort",
           "CLEANING": "Cleaning",
           "OTHER": "Other reason"
-        }
+        },
+        "applyTarget": "The record that will be overwritten: {{name}}",
+        "applyNameDiffers": "The name on the form ({{formName}}) differs from the record ({{name}})."
       }
     }
   }
