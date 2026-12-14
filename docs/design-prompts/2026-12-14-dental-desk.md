@@ -69,7 +69,9 @@ Cross-cutting rules:
   page), not to a fixed place.
 - Conflict: when another staff member changed the record first, an inline
   Alert says it was changed by someone else and offers "Tải lại". Dialogs show
-  refusals inline above the footer and stay open.
+  refusals inline above the footer and stay open; the one exception is the
+  pre-visit "Áp dụng" dialog, which closes on a refusal and the section behind
+  it shows the message with "Tải lại".
 - Health data is sensitive: the pre-visit form, a booking request and the
   patient's visit link are shown only while the screen is open and are never
   stored on the computer. Design these areas to feel deliberate and quiet
@@ -133,7 +135,8 @@ Layout:
 - A date row: outline small button "Ngày trước", a labelled date input "Ngày"
   (type=date, w-44), outline small button "Ngày sau". The date defaults to
   today in clinic time and follows it by itself (it moves on at midnight clinic
-  time) until the receptionist picks another day.
+  time) until the receptionist picks another day. A picked day is part of the
+  page address, so coming back from an appointment lands on that same day.
 - A table (accessible caption "Lịch hẹn ngày 20/12/2026") sorted by start
   time. Columns: Giờ (start time HH:mm, bold, with the length in muted small
   text, "30 phút"), Bệnh nhân (name, with the phone number in muted small text
@@ -146,8 +149,11 @@ Layout:
   future appointment has no "Không đến" button at all (a patient cannot be a
   no-show before the appointment started). Other statuses have an empty
   actions cell. Clicking an action button must not open the row.
+- A short toast confirms each action ("Đã ghi nhận bệnh nhân đến" / "Đã ghi
+  nhận bệnh nhân không đến").
 - An inline error Alert above the table when an action fails (for example the
-  appointment changed meanwhile).
+  appointment changed meanwhile); it carries "Tải lại" and the day reloads
+  behind it. Moving to another day clears it.
 
 States to show: loading; empty ("Không có lịch hẹn nào trong ngày này.");
 error with "Tải lại"; loaded with the data below; stale (loaded rows plus the
@@ -173,31 +179,39 @@ Design for up to ~30 rows per day; keep rows compact (about 48px).
 
 ```
 Design the **New appointment** page (title "Lịch hẹn mới"), a single-column
-form (max-w-2xl) with a back link "Quay lại".
+form (max-w-3xl). There is no back link: the footer has a text link "Hủy".
 
 Sections, top to bottom:
-1. Patient, a labelled group "Bệnh nhân" with two modes chosen by a
-   segmented control: "Bệnh nhân đã có" and "Bệnh nhân mới".
-   - Existing: a search input "Tìm bệnh nhân" (placeholder "Họ tên hoặc số điện
-     thoại"; digits-only input is treated as a phone number). Results are a
-     compact selectable list (name, phone, date of birth). Once one is chosen a
-     calm confirmation line "Đã chọn: Nguyễn Văn An (0912 345 678)" with a way
-     to change. Validation text when none chosen: "Hãy chọn một bệnh nhân."
+1. Appointment: Ngày hẹn (date), Giờ bắt đầu (time), Thời lượng (phút)
+   (number, 5 to 480, default 30) on one row; under them the hint "Giờ theo
+   giờ phòng khám (UTC+7)."; then Nha sĩ (không bắt buộc, max 200 characters)
+   and Lý do khám (không bắt buộc, max 500 characters).
+2. Patient, a bordered group "Bệnh nhân". Users who may read patients get two
+   modes chosen by a segmented control: "Bệnh nhân đã có" and "Bệnh nhân
+   mới"; users who may not read patients see only the new-patient form.
+   - Existing: a search input "Tìm bệnh nhân" (placeholder "Họ tên hoặc số
+     điện thoại"). Typing digits searches by phone, but only once the number
+     looks complete (at least 9 digits); until then a calm hint "Nhập đủ số
+     điện thoại để tìm theo số điện thoại, hoặc nhập họ tên." replaces the
+     results. Results are a compact list of buttons (name, with the phone in
+     muted text beside it); choosing one marks it pressed and shows the line
+     "Đã chọn: Nguyễn Văn An (0912 345 678)"; choosing another replaces it.
+     Validation text when none chosen: "Hãy chọn một bệnh nhân."
    - New: the patient form fields inline (Họ và tên, Số điện thoại, Ngày sinh,
-     Loại giấy tờ select with "Không có" / CCCD / Hộ chiếu, Số giấy tờ, Quốc
-     tịch (mã 2 chữ cái), Địa chỉ), in a 2-column grid.
-2. Appointment: Ngày hẹn (date), Giờ bắt đầu (time), Thời lượng (phút)
-   (number, 5 to 480, default 30), Nha sĩ (không bắt buộc), Lý do khám (không
-   bắt buộc). Under the date and time the hint "Giờ theo giờ phòng khám
-   (UTC+7)."
-3. Footer: primary "Tạo lịch hẹn" ("Đang tạo…" while submitting) and a text
-   link back.
+     Loại giấy tờ select with "Không có" / CCCD / Hộ chiếu / Giấy tờ khác, Số
+     giấy tờ, Quốc tịch (mã 2 chữ cái), Địa chỉ), stacked in one column.
+3. Footer: a text link "Hủy" and the primary "Tạo lịch hẹn" ("Đang tạo…" while
+   submitting). On success a toast "Đã tạo lịch hẹn" and the app opens the new
+   appointment.
 Inline field errors in destructive text with aria-invalid ("Bắt buộc",
-"Thời lượng phải từ 5 đến 480 phút."). A form-level Alert for refusals, for
-example a full slot (the clinic can see the message and change the time).
+"Thời lượng phải từ 5 đến 480 phút."). A form-level Alert for refusals the
+server sends, for example "Số điện thoại không hợp lệ." on the new patient's
+phone (it appears beside that field). Booking here never checks chairs, so
+there is no "slot full" refusal on this page; only confirming an online
+request does.
 
-States: pristine; patient chosen; new-patient mode; field errors; submitting;
-refusal Alert.
+States: pristine; patient chosen; partial phone typed (hint); new-patient
+mode; field errors; submitting; refusal Alert.
 ```
 
 ## 5. Appointment page (with the visit link and the pre-visit form)
@@ -217,6 +231,8 @@ Layout:
    (primary); "Không đến" (outline) which appears only once the start time has
    passed; "Đổi lịch" (outline); "Hủy lịch hẹn" (destructive). Other statuses
    have no action bar.
+   "Đã đến" and "Không đến" show a toast ("Đã ghi nhận bệnh nhân đến" / "Đã
+   ghi nhận bệnh nhân không đến").
 4. Section "Liên kết khám cho bệnh nhân" (only while BOOKED): the patient
    opens this link on their phone to fill in the pre-visit form.
    - Status line: "Chưa có liên kết" or "Đang có liên kết, hết hạn 20/12/2026
@@ -255,9 +271,12 @@ Layout:
      patients and the appointment is BOOKED or ARRIVED). It opens a dialog
      "Áp dụng phiếu vào hồ sơ?" with the body "Chỉ các thông tin bệnh nhân đã
      điền trong phiếu mới thay thế thông tin trong hồ sơ; trường để trống được
-     giữ nguyên." and buttons "Không áp dụng" / "Áp dụng". A refusal because
-     the form or the patient changed meanwhile shows inline with "Tải lại"
-     and the form reloads.
+     giữ nguyên." and buttons "Không áp dụng" / "Áp dụng". Under the body a
+     line names the record that will be overwritten: "Hồ sơ sẽ bị ghi đè:
+     Trần Thị Bích"; when the name on the form differs from the record's an
+     amber note adds "Họ tên trong phiếu (X) khác với hồ sơ (Y)." A refusal
+     because the form or the patient changed meanwhile closes the dialog and
+     the section shows it inline with "Tải lại"; the form reloads.
 6. Dialog "Đổi lịch hẹn": Ngày hẹn, Giờ bắt đầu, Thời lượng (phút), Nha sĩ,
    the clinic-time hint, "Hủy" and "Lưu". Dialog "Hủy lịch hẹn này?" with
    "Lịch hẹn của Trần Thị Bích lúc 09:00 ngày 20/12/2026 sẽ bị hủy." and
@@ -314,7 +333,8 @@ Gửi lúc, plus the clinic-time hint line.
   present.
 - "Bệnh nhân đã có cùng số điện thoại": a short list ("Nguyễn Văn An (sinh
   14/03/1990)") when records with the same phone already exist.
-- CONFIRMED: an underlined link "Mở lịch hẹn". DECLINED: "Lý do từ chối: …".
+- CONFIRMED: an underlined link "Mở lịch hẹn" (only for users who may read
+  appointments). DECLINED: "Lý do từ chối: …".
 - Action bar (role=toolbar) only while PENDING: "Xác nhận" (primary; shown
   only if the user may both write booking requests and write appointments) and
   "Từ chối" (outline; needs booking write only). Read-only users see neither.
@@ -328,7 +348,9 @@ time, and the clinic-time hint):
   there ARE matches, nothing is preselected and the primary button stays
   disabled until the receptionist picks one on purpose (design this so it is
   clear why the button is off). With no matches, "Tạo bệnh nhân mới từ yêu
-  cầu" is preselected.
+  cầu" is preselected. A user who may not read patients cannot see matches:
+  the group then carries a one-line muted note that existing patients with
+  this phone cannot be checked and a new record will be created.
 - Fields prefilled with the requested slot: Ngày hẹn, Giờ bắt đầu, Thời lượng
   (phút), and Nha sĩ (không bắt buộc). Inline errors as in the brief.
 - Footer: "Hủy", primary "Xác nhận và đặt lịch". If the slot is already full
@@ -372,11 +394,11 @@ Layout:
   "Tìm kiếm". Nothing is listed until a search is run; before that a calm
   hint "Nhập họ tên hoặc số điện thoại để tìm bệnh nhân." Name search ignores
   diacritics.
-- Results table: Họ và tên, Số điện thoại, Ngày sinh, and (if canWrite) a small
-  outline "Sửa" per row. Empty result: "Không tìm thấy bệnh nhân nào."
+- Results table: Họ và tên, Số điện thoại, Ngày sinh, Số giấy tờ, and (if
+  canWrite) a small outline "Sửa" per row. Empty result: "Không tìm thấy bệnh nhân nào."
 - Dialog "Thêm bệnh nhân" / "Sửa bệnh nhân": Họ và tên, Số điện thoại, Ngày
-  sinh, Loại giấy tờ (Không có / CCCD / Hộ chiếu), Số giấy tờ, Quốc tịch (mã 2
-  chữ cái), Địa chỉ, in a 2-column grid; "Bắt buộc" under empty required
+  sinh, Loại giấy tờ (Không có / CCCD / Hộ chiếu / Giấy tờ khác), Số giấy tờ, Quốc
+  tịch (mã 2 chữ cái), Địa chỉ, stacked in one column; "Bắt buộc" under empty required
   fields; "Hủy" and "Lưu". Saving a patient someone else changed shows the
   "changed by someone else" Alert with "Tải lại". Toasts "Đã thêm bệnh nhân"
   and "Đã cập nhật bệnh nhân".

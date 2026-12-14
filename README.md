@@ -240,7 +240,7 @@ The `+` in a phone query must be sent as `%2B` (`?phone=%2B84912345678`): a raw 
 
 ### Dental online booking (dental 0.2.0)
 
-A patient opens `https://nhakhoa.mathisterben.org/dat-lich`, picks a free time, enters name, phone, date of birth, a reason and an optional note, and consents (notice version `booking-2026-11`). That creates a `PENDING` booking request that holds the slot; it is **not** an appointment. Staff confirm it (which books a `BOOKED` appointment) or decline it through the API; the clinic then calls or messages the patient on Zalo. Unconfirmed requests expire after their start time (hourly upkeep). Staff handle requests on the desktop under Nha khoa > Yêu cầu đặt lịch (inbox, confirm with "Book anyway" when the slot is full, decline); the API stays available.
+A patient opens `https://nhakhoa.mathisterben.org/dat-lich`, picks a free time, enters name, phone, date of birth, a reason and an optional note, and consents (notice version `booking-2026-11`). That creates a `PENDING` booking request that holds the slot; it is **not** an appointment. Staff confirm it (which books a `BOOKED` appointment) or decline it on the desktop; the clinic then calls or messages the patient on Zalo. Unconfirmed requests expire after their start time (hourly upkeep). Staff do this under Nha khoa > Yêu cầu đặt lịch (inbox, confirm with "Book anyway" when the slot is full, decline); the same actions are also available through the API.
 
 **It ships switched off.** The public booking endpoints work only when **both** `DENTAL_PUBLIC_ENABLED` and `DENTAL_BOOKING_ENABLED` are true; otherwise they answer 404 (and `/dat-lich` shows "please call the clinic"). Settings are read at plugin start; an invalid value fails the start and names the setting.
 
