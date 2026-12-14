@@ -15,6 +15,8 @@ import type { PrevisitView } from "../types";
 
 interface Props {
   form: PrevisitView;
+  /** The patient record that Apply overwrites: the appointment's patient. */
+  patientName: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The apply was refused (stale form or patient, wrong state): the section reloads and shows why. */
@@ -25,15 +27,15 @@ interface Props {
  * Confirms copying the submitted identity onto the patient record, sending the versions of the form that was read.
  * A refusal closes the dialog and the section shows it, so nothing stale is left here for the next Apply.
  */
-export function ApplyPrevisitDialog({ form, open, onOpenChange, onRefused }: Props) {
+export function ApplyPrevisitDialog({ form, patientName, open, onOpenChange, onRefused }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && <ApplyBody form={form} onOpenChange={onOpenChange} onRefused={onRefused} />}
+      {open && <ApplyBody form={form} patientName={patientName} onOpenChange={onOpenChange} onRefused={onRefused} />}
     </Dialog>
   );
 }
 
-function ApplyBody({ form, onOpenChange, onRefused }: Omit<Props, "open">) {
+function ApplyBody({ form, patientName, onOpenChange, onRefused }: Omit<Props, "open">) {
   const { t } = useTranslation();
   const apply = useApplyPrevisit();
 
@@ -52,12 +54,21 @@ function ApplyBody({ form, onOpenChange, onRefused }: Omit<Props, "open">) {
     }
   };
 
+  const formName = form.identity?.fullName?.trim();
+  const nameDiffers = !!formName && formName !== patientName.trim();
+
   return (
     <DialogContent>
       <DialogHeader>
         <DialogTitle>{t("dental.appointment.previsit.applyTitle")}</DialogTitle>
         <DialogDescription>{t("dental.appointment.previsit.applyBody")}</DialogDescription>
       </DialogHeader>
+      <p className="text-sm font-medium">{t("dental.appointment.previsit.applyTarget", { name: patientName })}</p>
+      {nameDiffers && (
+        <p role="note" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          {t("dental.appointment.previsit.applyNameDiffers", { formName, name: patientName })}
+        </p>
+      )}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           {t("dental.appointment.previsit.applyKeep")}

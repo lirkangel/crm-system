@@ -118,7 +118,7 @@ export function RequestPage() {
         </section>
       )}
 
-      {r.status === "CONFIRMED" && detail.appointmentId && (
+      {r.status === "CONFIRMED" && detail.appointmentId && hasPermission(currentUser, "dental.appointments.read") && (
         <Link
           to={`/dental/appointments/${detail.appointmentId}`}
           state={fromState(`/dental/requests/${r.id}`)}

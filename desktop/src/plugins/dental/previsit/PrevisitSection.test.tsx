@@ -191,6 +191,20 @@ describe("PrevisitSection", () => {
     expect(toast.success).toHaveBeenCalledWith("Đã áp dụng phiếu vào hồ sơ");
   });
 
+  it("apply_dialog_names_the_record_and_flags_a_different_name", async () => {
+    const u = userEvent.setup();
+    const first = renderSection({ status: "ARRIVED" });
+    await u.click(await screen.findByRole("button", { name: "Áp dụng vào hồ sơ bệnh nhân" }));
+    expect(screen.getByText("Hồ sơ sẽ bị ghi đè: Nguyen Van A")).toBeInTheDocument();
+    expect(screen.queryByRole("note")).toBeNull();
+    first.view.unmount();
+
+    renderSection({ status: "ARRIVED", patientName: "Nguyen V. A" });
+    await u.click(await screen.findByRole("button", { name: "Áp dụng vào hồ sơ bệnh nhân" }));
+    expect(screen.getByText("Hồ sơ sẽ bị ghi đè: Nguyen V. A")).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent("Họ tên trong phiếu (Nguyen Van A) khác với hồ sơ (Nguyen V. A).");
+  });
+
   it("apply_form_changed_reloads", async () => {
     vi.mocked(dental.applyPrevisit).mockRejectedValue(new ApiError(409, "DENTAL_FORM_CHANGED", "x"));
     const u = userEvent.setup();

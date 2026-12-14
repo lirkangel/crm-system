@@ -5,6 +5,8 @@ import { toast } from "sonner";
 
 import { ApiError } from "@/api/client";
 import { isVersionConflict } from "@/api/errors";
+import { hasPermission } from "@/auth/permissions";
+import { useCurrentUser } from "@/auth/useCurrentUser";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,6 +54,8 @@ export function ConfirmRequestDialog({ request, matches, open, onOpenChange }: P
 function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { currentUser } = useCurrentUser();
+  const canCheckMatches = hasPermission(currentUser, "dental.patients.read");
   const confirm = useConfirmBookingRequest();
   const reloadOnStale = useReloadRequestOnStale();
   // The version the staff saw when opening: a retry after a conflict stays stale until they reload.
@@ -141,6 +145,9 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
             {t("dental.requests.confirm.matchLabel", { name: m.fullName, dob: displayDate(m.dateOfBirth) })}
           </label>
         ))}
+        {!canCheckMatches && (
+          <p className="text-muted-foreground text-xs">{t("dental.requests.confirm.cannotCheckMatches")}</p>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input
             type="radio"

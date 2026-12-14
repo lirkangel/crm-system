@@ -136,11 +136,20 @@ describe("RequestPage", () => {
   });
 
   it("a confirmed request links to its appointment", async () => {
+    user([...BOTH, "dental.appointments.read"]);
     vi.mocked(dental.getBookingRequest).mockResolvedValue(detail({ appointmentId: "a9" }, { status: "CONFIRMED" }));
     renderPage();
     expect(await screen.findByRole("link", { name: "Mở lịch hẹn" })).toHaveAttribute("href", "/dental/appointments/a9");
     expect(screen.queryByRole("button", { name: "Xác nhận" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Từ chối" })).not.toBeInTheDocument();
+  });
+
+  it("the appointment link is hidden without appointments.read", async () => {
+    vi.mocked(dental.getBookingRequest).mockResolvedValue(detail({ appointmentId: "a9" }, { status: "CONFIRMED" }));
+    user(READ);
+    renderPage();
+    await screen.findByRole("heading", { name: "Tran Thi B" });
+    expect(screen.queryByRole("link", { name: "Mở lịch hẹn" })).not.toBeInTheDocument();
   });
 
   it("a declined request shows the reason and no actions", async () => {
@@ -198,6 +207,21 @@ describe("RequestPage", () => {
       await u.click(within(dialog).getByRole("button", { name: "Xác nhận và đặt lịch" }));
       await waitFor(() => expect(dental.confirmBookingRequest).toHaveBeenCalledWith(apiClient, "r1", {}, 4));
       expect(await screen.findByTestId("where")).toHaveTextContent("/dental/appointments/a9");
+    });
+
+    it("without patients.read a note says matches cannot be checked", async () => {
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openConfirm(u);
+      expect(within(dialog).getByText(/không kiểm tra được hồ sơ cùng số điện thoại/)).toBeInTheDocument();
+    });
+
+    it("with patients.read there is no such note", async () => {
+      user([...BOTH, "dental.patients.read"]);
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openConfirm(u);
+      expect(within(dialog).queryByText(/không kiểm tra được hồ sơ cùng số điện thoại/)).toBeNull();
     });
 
     it("with matches nothing is preselected and Confirm waits for a choice", async () => {
@@ -406,6 +430,17 @@ describe("RequestPage", () => {
       await waitFor(() =>
         expect(dental.declineBookingRequest).toHaveBeenCalledWith(apiClient, "r1", { reason: "Het cho" }, 4),
       );
+    });
+
+    it("the reason box is locked while the decline is on its way", async () => {
+      let finish: (v: BookingRequestView) => void = () => {};
+      vi.mocked(dental.declineBookingRequest).mockReturnValue(new Promise((r) => (finish = r)));
+      const u = userEvent.setup();
+      renderPage();
+      const dialog = await openDecline(u);
+      await u.click(within(dialog).getByRole("button", { name: "Từ chối yêu cầu" }));
+      await waitFor(() => expect(within(dialog).getByLabelText("Lý do (không bắt buộc)")).toBeDisabled());
+      finish(view({ status: "DECLINED" }));
     });
 
     it("the reason is optional", async () => {

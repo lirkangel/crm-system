@@ -83,6 +83,7 @@ function DeclineBody({ request, onOpenChange }: Omit<Props, "open">) {
           id="decline-reason"
           value={reason}
           aria-invalid={!!reasonError}
+          disabled={decline.isPending}
           onChange={(e) => setReason(e.target.value)}
         />
         {reasonError && <p className="text-destructive text-xs">{reasonError}</p>}

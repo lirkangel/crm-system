@@ -39,7 +39,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 interface Props {
-  appointment: Pick<AppointmentView, "id" | "status" | "previsit">;
+  appointment: Pick<AppointmentView, "id" | "status" | "previsit" | "patientName">;
 }
 
 /**
@@ -53,10 +53,18 @@ export function PrevisitSection({ appointment }: Props) {
   const canApply =
     hasPermission(currentUser, "dental.patients.write") &&
     (appointment.status === "BOOKED" || appointment.status === "ARRIVED");
-  return <PrevisitBody appointmentId={appointment.id} canApply={canApply} />;
+  return <PrevisitBody appointmentId={appointment.id} patientName={appointment.patientName} canApply={canApply} />;
 }
 
-function PrevisitBody({ appointmentId, canApply }: { appointmentId: string; canApply: boolean }) {
+function PrevisitBody({
+  appointmentId,
+  patientName,
+  canApply,
+}: {
+  appointmentId: string;
+  patientName: string;
+  canApply: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const query = usePrevisit(appointmentId);
@@ -185,7 +193,7 @@ function PrevisitBody({ appointmentId, canApply }: { appointmentId: string; canA
               </Button>
             </div>
           )}
-          <ApplyPrevisitDialog form={form} open={applyOpen} onOpenChange={setApplyOpen} onRefused={onRefused} />
+          <ApplyPrevisitDialog form={form} patientName={patientName} open={applyOpen} onOpenChange={setApplyOpen} onRefused={onRefused} />
         </>
       )}
     </section>
