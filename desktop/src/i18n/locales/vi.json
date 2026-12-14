@@ -33,6 +33,7 @@
     },
     "dental": {
       "group": "Nha khoa",
+      "appointments": "Lịch hẹn",
       "patients": "Bệnh nhân"
     }
   },
@@ -428,6 +429,52 @@
     }
   },
   "dental": {
+    "appointments": {
+      "title": "Lịch hẹn",
+      "new": "Lịch hẹn mới",
+      "date": "Ngày",
+      "prevDay": "Ngày trước",
+      "nextDay": "Ngày sau",
+      "dayCaption": "Lịch hẹn ngày {{date}}",
+      "empty": "Không có lịch hẹn nào trong ngày này.",
+      "time": "Giờ",
+      "minutes": "{{count}} phút",
+      "patient": "Bệnh nhân",
+      "dentist": "Nha sĩ",
+      "reason": "Lý do",
+      "statusColumn": "Trạng thái",
+      "formSubmitted": "Đã gửi phiếu",
+      "arrived": "Đã đến",
+      "noShow": "Không đến",
+      "pendingRequests": "{{count}} yêu cầu đặt lịch trực tuyến đang chờ.",
+      "openRequests": "Xem yêu cầu",
+      "status": {
+        "BOOKED": "Đã đặt",
+        "ARRIVED": "Đã đến",
+        "CANCELLED": "Đã hủy",
+        "NO_SHOW": "Không đến"
+      }
+    },
+    "newAppointment": {
+      "title": "Lịch hẹn mới",
+      "date": "Ngày hẹn",
+      "time": "Giờ bắt đầu",
+      "duration": "Thời lượng (phút)",
+      "clinicTimeHint": "Giờ theo giờ phòng khám (UTC+7).",
+      "dentist": "Nha sĩ (không bắt buộc)",
+      "reason": "Lý do khám (không bắt buộc)",
+      "patient": "Bệnh nhân",
+      "existingPatient": "Bệnh nhân đã có",
+      "newPatient": "Bệnh nhân mới",
+      "searchPatient": "Tìm bệnh nhân",
+      "searchPlaceholder": "Họ tên hoặc số điện thoại",
+      "selected": "Đã chọn: {{name}} ({{phone}})",
+      "required": "Bắt buộc",
+      "invalidDuration": "Thời lượng phải từ {{min}} đến {{max}} phút.",
+      "patientRequired": "Hãy chọn một bệnh nhân.",
+      "create": "Tạo lịch hẹn",
+      "creating": "Đang tạo…"
+    },
     "patients": {
       "title": "Bệnh nhân",
       "add": "Thêm bệnh nhân",

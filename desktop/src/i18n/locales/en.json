@@ -33,6 +33,7 @@
     },
     "dental": {
       "group": "Dental",
+      "appointments": "Appointments",
       "patients": "Patients"
     }
   },
@@ -429,6 +430,52 @@
     }
   },
   "dental": {
+    "appointments": {
+      "title": "Appointments",
+      "new": "New appointment",
+      "date": "Date",
+      "prevDay": "Previous day",
+      "nextDay": "Next day",
+      "dayCaption": "Appointments on {{date}}",
+      "empty": "No appointments on this day.",
+      "time": "Time",
+      "minutes": "{{count}} min",
+      "patient": "Patient",
+      "dentist": "Dentist",
+      "reason": "Reason",
+      "statusColumn": "Status",
+      "formSubmitted": "Form submitted",
+      "arrived": "Arrived",
+      "noShow": "No-show",
+      "pendingRequests": "{{count}} online booking requests waiting.",
+      "openRequests": "View requests",
+      "status": {
+        "BOOKED": "Booked",
+        "ARRIVED": "Arrived",
+        "CANCELLED": "Cancelled",
+        "NO_SHOW": "No-show"
+      }
+    },
+    "newAppointment": {
+      "title": "New appointment",
+      "date": "Date",
+      "time": "Start time",
+      "duration": "Duration (minutes)",
+      "clinicTimeHint": "Clinic time (UTC+7).",
+      "dentist": "Dentist (optional)",
+      "reason": "Reason (optional)",
+      "patient": "Patient",
+      "existingPatient": "Existing patient",
+      "newPatient": "New patient",
+      "searchPatient": "Search patient",
+      "searchPlaceholder": "Name or phone number",
+      "selected": "Selected: {{name}} ({{phone}})",
+      "required": "Required",
+      "invalidDuration": "Duration must be {{min}} to {{max}} minutes.",
+      "patientRequired": "Choose a patient.",
+      "create": "Create appointment",
+      "creating": "Creating…"
+    },
     "patients": {
       "title": "Patients",
       "add": "Add patient",
