@@ -260,7 +260,7 @@
       }
     },
     "detail": {
-      "back": "Back to reservations",
+      "back": "Back",
       "notFound": "Reservation not found",
       "stay": "Stay",
       "room": "Room",

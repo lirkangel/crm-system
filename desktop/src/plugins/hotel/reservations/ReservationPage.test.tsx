@@ -153,13 +153,13 @@ describe("ReservationPage", () => {
   it("back_link_returns_to_where_the_user_came_from", async () => {
     renderPageWithClient({ from: "/hotel" });
     await screen.findByRole("heading", { name: /RSV-001/ });
-    expect(screen.getByRole("link", { name: "Quay lại danh sách đặt phòng" })).toHaveAttribute("href", "/hotel");
+    expect(screen.getByRole("link", { name: "Quay lại" })).toHaveAttribute("href", "/hotel");
   });
 
   it("back_link_falls_back_to_the_reservation_list", async () => {
     renderPage();
     await screen.findByRole("heading", { name: /RSV-001/ });
-    expect(screen.getByRole("link", { name: "Quay lại danh sách đặt phòng" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Quay lại" })).toHaveAttribute(
       "href",
       "/hotel/reservations",
     );
