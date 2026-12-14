@@ -34,6 +34,7 @@
     "dental": {
       "group": "Dental",
       "appointments": "Appointments",
+      "requests": "Booking requests",
       "patients": "Patients"
     }
   },
@@ -456,6 +457,63 @@
         "NO_SHOW": "No-show"
       },
       "phone": "Phone"
+    },
+    "requests": {
+      "title": "Booking requests",
+      "back": "Back",
+      "from": "From",
+      "to": "To",
+      "caption": "Online booking requests",
+      "empty": "No requests.",
+      "tabs": {
+        "PENDING": "Pending",
+        "CONFIRMED": "Confirmed",
+        "DECLINED": "Declined",
+        "EXPIRED": "Expired"
+      },
+      "status": {
+        "PENDING": "Pending",
+        "CONFIRMED": "Confirmed",
+        "DECLINED": "Declined",
+        "EXPIRED": "Expired"
+      },
+      "reference": "Request reference",
+      "name": "Full name",
+      "phone": "Phone",
+      "dateOfBirth": "Date of birth",
+      "reason": "Reason",
+      "requestedAt": "Requested time",
+      "createdAt": "Sent at",
+      "note": "Patient's note",
+      "notFound": "This request was not found.",
+      "matches": "Existing patients with the same phone",
+      "appointment": "Open appointment",
+      "declineReason": "Decline reason: {{reason}}",
+      "confirm": {
+        "open": "Confirm",
+        "title": "Confirm booking request",
+        "patient": "Patient",
+        "newPatient": "Create a new patient from the request",
+        "matchLabel": "{{name}} (born {{dob}})",
+        "date": "Appointment date",
+        "time": "Start time",
+        "duration": "Duration (minutes)",
+        "dentist": "Dentist (optional)",
+        "dentistTooLong": "Dentist name is at most {{max}} characters.",
+        "submit": "Confirm and book",
+        "bookAnyway": "Book anyway",
+        "done": "Request confirmed and appointment booked"
+      },
+      "decline": {
+        "open": "Decline",
+        "title": "Decline this request?",
+        "body": "The time slot is released. The reason is for staff only.",
+        "reason": "Reason (optional)",
+        "reasonTooLong": "Reason is at most {{max}} characters.",
+        "keep": "Keep request",
+        "submit": "Decline request",
+        "done": "Request declined"
+      }
     },
     "newAppointment": {
       "title": "New appointment",

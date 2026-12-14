@@ -34,6 +34,7 @@
     "dental": {
       "group": "Nha khoa",
       "appointments": "Lịch hẹn",
+      "requests": "Yêu cầu đặt lịch",
       "patients": "Bệnh nhân"
     }
   },
@@ -455,6 +456,63 @@
         "NO_SHOW": "Không đến"
       },
       "phone": "Điện thoại"
+    },
+    "requests": {
+      "title": "Yêu cầu đặt lịch",
+      "back": "Quay lại",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "caption": "Yêu cầu đặt lịch trực tuyến",
+      "empty": "Không có yêu cầu nào.",
+      "tabs": {
+        "PENDING": "Đang chờ",
+        "CONFIRMED": "Đã xác nhận",
+        "DECLINED": "Đã từ chối",
+        "EXPIRED": "Quá hạn"
+      },
+      "status": {
+        "PENDING": "Đang chờ",
+        "CONFIRMED": "Đã xác nhận",
+        "DECLINED": "Đã từ chối",
+        "EXPIRED": "Quá hạn"
+      },
+      "reference": "Mã yêu cầu",
+      "name": "Họ và tên",
+      "phone": "Số điện thoại",
+      "dateOfBirth": "Ngày sinh",
+      "reason": "Lý do khám",
+      "requestedAt": "Giờ hẹn mong muốn",
+      "createdAt": "Gửi lúc",
+      "note": "Ghi chú của bệnh nhân",
+      "notFound": "Không tìm thấy yêu cầu này.",
+      "matches": "Bệnh nhân đã có cùng số điện thoại",
+      "appointment": "Mở lịch hẹn",
+      "declineReason": "Lý do từ chối: {{reason}}",
+      "confirm": {
+        "open": "Xác nhận",
+        "title": "Xác nhận yêu cầu đặt lịch",
+        "patient": "Bệnh nhân",
+        "newPatient": "Tạo bệnh nhân mới từ yêu cầu",
+        "matchLabel": "{{name}} (sinh {{dob}})",
+        "date": "Ngày hẹn",
+        "time": "Giờ bắt đầu",
+        "duration": "Thời lượng (phút)",
+        "dentist": "Nha sĩ (không bắt buộc)",
+        "dentistTooLong": "Tên nha sĩ tối đa {{max}} ký tự.",
+        "submit": "Xác nhận và đặt lịch",
+        "bookAnyway": "Vẫn đặt lịch",
+        "done": "Đã xác nhận yêu cầu và đặt lịch hẹn"
+      },
+      "decline": {
+        "open": "Từ chối",
+        "title": "Từ chối yêu cầu này?",
+        "body": "Giờ hẹn sẽ được trả lại. Lý do chỉ để nhân viên xem.",
+        "reason": "Lý do (không bắt buộc)",
+        "reasonTooLong": "Lý do tối đa {{max}} ký tự.",
+        "keep": "Giữ yêu cầu",
+        "submit": "Từ chối yêu cầu",
+        "done": "Đã từ chối yêu cầu"
+      }
     },
     "newAppointment": {
       "title": "Lịch hẹn mới",
