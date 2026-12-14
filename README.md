@@ -101,7 +101,7 @@ pnpm tauri dev    # full Tauri window (requires Rust toolchain)
 
 ```bash
 cd desktop
-pnpm test         # Vitest + React Testing Library (86 tests)
+pnpm test         # Vitest + React Testing Library (397 tests)
 pnpm lint         # ESLint
 ```
 
@@ -129,7 +129,7 @@ The platform is Vietnamese-first (`vi-VN`): DD/MM/YYYY dates, VND currency (dot-
 
 ## Status
 
-> **Active development** — Foundation platform and plugin runtime complete. Hotel PMS Tier 1 on the server: the booking slice (rooms, guests, availability, reservations) and the stay slice (check-in, folio, check-out, front-desk lists; plugin 0.2.0) the CCCD scan (plugin 0.3.0) and guest online check-in (plugin 0.4.0, `guest-web/`) are done; the dental plugin has pre-visit forms (0.1.0) and an online booking form (0.2.0, server and `guest-web/` page). The desktop hotel front desk is done (online-first); the dental desktop screens are next.
+> **Active development** — Foundation platform and plugin runtime complete. Hotel PMS Tier 1 on the server: the booking slice (rooms, guests, availability, reservations) and the stay slice (check-in, folio, check-out, front-desk lists; plugin 0.2.0) the CCCD scan (plugin 0.3.0) and guest online check-in (plugin 0.4.0, `guest-web/`) are done; the dental plugin has pre-visit forms (0.1.0) and an online booking form (0.2.0, server and `guest-web/` page). The desktop hotel front desk and the desktop dental desk are done (online-first).
 
 ### What's working
 
@@ -140,12 +140,13 @@ The platform is Vietnamese-first (`vi-VN`): DD/MM/YYYY dates, VND currency (dot-
 | Audit log | Hash-chained event log (SHA-256, tamper-detectable) |
 | Desktop shell | Tauri 2, login UI, auth context + route guards, token refresh interceptor |
 | Admin UI | Permission-aware nav, Users list page (requires `core.users.read`) |
-| Desktop hotel front desk | Plugin screens under `desktop/src/plugins/hotel/`, permission-gated and online-first (`@tanstack/react-query`): Front desk (arrivals, in-house, departures), reservations list, new reservation (4 steps), reservation detail (stay guests, identity correction, ID photo, online check-in link and submissions, check-in with CCCD scan or online-submission prefill, folio with charges, payments and voids, check-out and undo, cancel), rooms, guests. Desk dates default to the server's business date (06:00 cutoff, Asia/Ho_Chi_Minh); check-in records the adults who actually arrived (add/remove, 1 to the room type's capacity). Not yet: offline cache use, folio printing (no server endpoint), dental screens |
+| Desktop hotel front desk | Plugin screens under `desktop/src/plugins/hotel/`, permission-gated and online-first (`@tanstack/react-query`): Front desk (arrivals, in-house, departures), reservations list, new reservation (4 steps), reservation detail (stay guests, identity correction, ID photo, online check-in link and submissions, check-in with CCCD scan or online-submission prefill, folio with charges, payments and voids, check-out and undo, cancel), rooms, guests. Desk dates default to the server's business date (06:00 cutoff, Asia/Ho_Chi_Minh); check-in records the adults who actually arrived (add/remove, 1 to the room type's capacity). Not yet: offline cache use, folio printing (no server endpoint) |
+| Desktop dental desk | Plugin screens under `desktop/src/plugins/dental/`, permission-gated and online-first: day list of appointments (Arrived, No-show once the start time has passed), new appointment (existing or new patient), appointment page (reschedule, cancel, patient visit link shown once and never cached, the submitted pre-visit form with ID photo and Apply to the patient record), online booking requests inbox (tabs by status, filters kept in the URL) and request page (Confirm with explicit patient choice when the phone matches, "Book anyway" for a full slot, Decline), patients (search, add, edit). All times are clinic time (Asia/Ho_Chi_Minh) whatever the computer's zone; detail back links return to the page the user came from; pre-visit and request data are dropped from memory when their screen closes. The sidebar now groups links by plugin (core, Khách sạn, Nha khoa). Not yet: offline cache use |
 | i18n | Vietnamese default, English toggle (VI/EN string bundles) |
 | Plugin runtime | Per-plugin classloader + Spring child context, routes under `/api/v1/plugins/{route}`, plugin permissions, per-plugin failure isolation |
 | Hotel plugin (server) | Room types and rooms, guests with accent-insensitive search, availability search, create/view/list/cancel reservations; double booking impossible (Postgres exclusion constraint) |
 | Hotel plugin 0.2.0 (server) | Booking source (walk-in, phone, OTA with channel and reference); check-in with one identity record per adult and same-type room swap; same-day undo and identity corrections; folio with extra charges, payments (cash, card, transfer, OTA prepayment) and voids, balance never below zero; check-out only at zero balance; arrivals, in-house and departures lists with late/overdue flags; a checked-in room stays blocked until check-out |
-| Tests | 252 frontend (Vitest + RTL); backend via Testcontainers (see "Run server tests") |
+| Tests | 397 frontend (Vitest + RTL); backend via Testcontainers (see "Run server tests") |
 
 **Hotel 0.2.0 permissions** (new keys, granted to `admin` on first load; there is no receptionist role yet): `hotel.stays.checkin` (check-in, undo check-in, identity corrections), `hotel.stays.checkout`, `hotel.stays.read` (the identity records, which are personal data), `hotel.folio.read`, `hotel.folio.charge` (add and void charges), `hotel.folio.pay` (add and void payments). The front-desk lists use `hotel.reservations.read`. **Admins must log in again after upgrading to receive them.** Upgrading means replacing `hotel-0.1.0-plugin.zip` with `hotel-0.2.0-plugin.zip` (the server image already does); the V2 migration runs at startup and leaves slice-1 reservations as they were.
 
@@ -239,7 +240,7 @@ The `+` in a phone query must be sent as `%2B` (`?phone=%2B84912345678`): a raw 
 
 ### Dental online booking (dental 0.2.0)
 
-A patient opens `https://nhakhoa.mathisterben.org/dat-lich`, picks a free time, enters name, phone, date of birth, a reason and an optional note, and consents (notice version `booking-2026-11`). That creates a `PENDING` booking request that holds the slot; it is **not** an appointment. Staff confirm it (which books a `BOOKED` appointment) or decline it through the API; the clinic then calls or messages the patient on Zalo. Unconfirmed requests expire after their start time (hourly upkeep). The desktop screens for requests are still to come: staff use the API for now.
+A patient opens `https://nhakhoa.mathisterben.org/dat-lich`, picks a free time, enters name, phone, date of birth, a reason and an optional note, and consents (notice version `booking-2026-11`). That creates a `PENDING` booking request that holds the slot; it is **not** an appointment. Staff confirm it (which books a `BOOKED` appointment) or decline it through the API; the clinic then calls or messages the patient on Zalo. Unconfirmed requests expire after their start time (hourly upkeep). Staff handle requests on the desktop under Nha khoa > Yêu cầu đặt lịch (inbox, confirm with "Book anyway" when the slot is full, decline); the API stays available.
 
 **It ships switched off.** The public booking endpoints work only when **both** `DENTAL_PUBLIC_ENABLED` and `DENTAL_BOOKING_ENABLED` are true; otherwise they answer 404 (and `/dat-lich` shows "please call the clinic"). Settings are read at plugin start; an invalid value fails the start and names the setting.
 
