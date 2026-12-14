@@ -12,10 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ErrorNotice } from "@/plugins/hotel/ErrorNotice";
+import { displayDate } from "@/plugins/hotel/today";
 import { clinicDate, clinicTimeOfDay } from "../clinicTime";
 import { useCancelAppointment } from "../hooks";
 import type { AppointmentView } from "../types";
-import { displayDate } from "@/plugins/hotel/today";
 import { useReloadOnStale } from "./staleState";
 
 interface Props {

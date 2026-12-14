@@ -208,6 +208,40 @@ describe("AppointmentPage", () => {
     expect(toast.success).toHaveBeenCalledWith("Đã đổi lịch hẹn");
   });
 
+  it("reschedule_sends_the_current_dentist_when_the_field_is_unchanged", async () => {
+    vi.mocked(dental.rescheduleAppointment).mockResolvedValue(appt());
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Đổi lịch" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Lưu" }));
+    await waitFor(() =>
+      expect(dental.rescheduleAppointment).toHaveBeenCalledWith(
+        apiClient,
+        "a1",
+        { startsAt: FUTURE, durationMinutes: 30, dentist: "BS Lan" },
+        7,
+      ),
+    );
+  });
+
+  it("reschedule_clearing_the_dentist_sends_an_empty_string", async () => {
+    vi.mocked(dental.rescheduleAppointment).mockResolvedValue(appt({ dentist: null }));
+    const u = userEvent.setup();
+    renderPage();
+    await u.click(await screen.findByRole("button", { name: "Đổi lịch" }));
+    const dialog = await screen.findByRole("dialog");
+    await u.clear(within(dialog).getByLabelText("Nha sĩ"));
+    await u.click(within(dialog).getByRole("button", { name: "Lưu" }));
+    await waitFor(() =>
+      expect(dental.rescheduleAppointment).toHaveBeenCalledWith(
+        apiClient,
+        "a1",
+        { startsAt: FUTURE, durationMinutes: 30, dentist: "" },
+        7,
+      ),
+    );
+  });
+
   it("reschedule_validates_duration_and_dentist_length_before_sending", async () => {
     const u = userEvent.setup();
     renderPage();

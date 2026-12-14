@@ -66,11 +66,12 @@ function RescheduleBody({ appointment, onOpenChange }: Omit<Props, "open">) {
     setError(null);
     if (Object.keys(errs).length > 0) return;
 
-    // A missing dentist is left as it is on the server, so an emptied field changes nothing.
+    // The server leaves the dentist alone only for null; a blank string clears it. The field is prefilled with the
+    // current value, so sending it as it stands is a no-op and an emptied field really clears the dentist.
     const body: RescheduleRequest = {
       startsAt: toClinicDateTime(date, time),
       durationMinutes: minutes,
-      ...(trimmedDentist ? { dentist: trimmedDentist } : {}),
+      dentist: trimmedDentist,
     };
     try {
       await reschedule.mutateAsync({ appointmentId: appointment.id, body, version: appointment.version });
