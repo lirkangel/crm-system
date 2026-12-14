@@ -18,44 +18,48 @@ interface NavItem {
   permission?: string;
 }
 
-const navItems: NavItem[] = [
+const coreNavItems: NavItem[] = [
   { to: "/", labelKey: "nav.dashboard", end: true },
   { to: "/admin/users", labelKey: "nav.admin.users", permission: "core.users.read" },
   { to: "/admin/roles", labelKey: "nav.admin.roles", permission: "core.roles.read" },
 ];
 
-/** Persistent authenticated shell: header (brand, nav, sync pill, user menu) wrapping routed pages. */
+function SidebarLink({ to, labelKey, end }: NavItem) {
+  const { t } = useTranslation();
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        cn(
+          "text-muted-foreground hover:text-foreground block rounded-md px-2 py-1.5 transition-colors",
+          isActive && "bg-muted text-foreground font-medium",
+        )
+      }
+    >
+      {t(labelKey)}
+    </NavLink>
+  );
+}
+
+/** Persistent authenticated shell: header (brand, sync pill, user menu) over a sidebar of core items and one group per plugin, wrapping routed pages. */
 export function AppShell() {
   const { t } = useTranslation();
   const { logout } = useAuth();
   const { currentUser } = useCurrentUser();
 
-  const visibleNavItems = [...navItems, ...plugins.flatMap((p) => p.nav)].filter(
-    (item) => !item.permission || hasPermission(currentUser, item.permission),
-  );
+  const visible = (items: NavItem[]) =>
+    items.filter((item) => !item.permission || hasPermission(currentUser, item.permission));
+  const coreItems = visible(coreNavItems);
+  const groups = plugins
+    .map((p) => ({ id: p.id, labelKey: p.labelKey, items: visible(p.nav) }))
+    .filter((g) => g.items.length > 0);
 
   return (
-    <div className="bg-background text-foreground flex min-h-screen flex-col">
+    <div className="bg-background text-foreground flex h-screen flex-col">
       <header className="border-b">
         <div className="flex h-14 items-center gap-6 px-6">
           <span className="font-semibold tracking-tight">{t("app.title")}</span>
-          <nav className="flex items-center gap-4 text-sm">
-            {visibleNavItems.map(({ to, labelKey, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    "text-muted-foreground hover:text-foreground transition-colors",
-                    isActive && "text-foreground font-medium",
-                  )
-                }
-              >
-                {t(labelKey)}
-              </NavLink>
-            ))}
-          </nav>
           <div className="ml-auto flex items-center gap-3">
             <SyncStatusPill />
             <LanguageToggle />
@@ -71,9 +75,34 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      <main className="flex-1">
-        <Outlet />
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <nav
+          aria-label={t("nav.label")}
+          className="flex w-56 shrink-0 flex-col gap-4 overflow-y-auto border-r p-3 text-sm"
+        >
+          <div className="grid gap-0.5">
+            {coreItems.map((item) => (
+              <SidebarLink key={item.to} {...item} />
+            ))}
+          </div>
+          {groups.map((g) => (
+            <section key={g.id} aria-labelledby={`nav-group-${g.id}`} className="grid gap-0.5">
+              <h2
+                id={`nav-group-${g.id}`}
+                className="text-muted-foreground px-2 pb-1 text-xs font-semibold tracking-wide uppercase"
+              >
+                {t(g.labelKey)}
+              </h2>
+              {g.items.map((item) => (
+                <SidebarLink key={item.to} {...item} />
+              ))}
+            </section>
+          ))}
+        </nav>
+        <main className="min-w-0 flex-1">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

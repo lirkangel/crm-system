@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -117,5 +117,27 @@ describe("AppShell", () => {
 
     expect(screen.queryByRole("link", { name: "Người dùng" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Vai trò" })).not.toBeInTheDocument();
+  });
+
+  it("sidebar_groups_by_plugin", () => {
+    vi.mocked(useCurrentUser).mockReturnValue({
+      currentUser: { ...adminUser, permissions: [...adminUser.permissions, "hotel.reservations.read", "hotel.rooms.read"] },
+      loading: false,
+    });
+    renderShell();
+
+    const nav = screen.getByRole("navigation", { name: "Điều hướng" });
+    const links = within(nav).getAllByRole("link").map((l) => l.textContent);
+    expect(links).toEqual(["Bảng điều khiển", "Người dùng", "Vai trò", "Lễ tân", "Đặt phòng", "Phòng"]);
+    const group = within(nav).getByRole("region", { name: "Khách sạn" });
+    expect(within(group).getAllByRole("link").map((l) => l.textContent)).toEqual(["Lễ tân", "Đặt phòng", "Phòng"]);
+  });
+
+  it("omits a plugin group the user has no keys for", () => {
+    vi.mocked(useCurrentUser).mockReturnValue({ currentUser: adminUser, loading: false });
+    renderShell();
+
+    expect(screen.queryByRole("heading", { name: "Khách sạn" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Lễ tân" })).not.toBeInTheDocument();
   });
 });

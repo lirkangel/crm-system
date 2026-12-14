@@ -15,6 +15,8 @@ export interface PluginRoute {
 
 export interface DesktopPlugin {
   id: string;
+  /** i18n key of the plugin's sidebar group heading. */
+  labelKey: string;
   nav: PluginNavItem[];
   routes: PluginRoute[];
 }

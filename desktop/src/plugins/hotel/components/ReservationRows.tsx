@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import {
   Table,
@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { fromState } from "@/lib/navigation/backLink";
 import { displayDate } from "../today";
 import type { ReservationView } from "../types";
 import { StatusBadge } from "./StatusBadge";
@@ -29,6 +30,9 @@ interface ReservationTableProps {
 export function ReservationTable({ caption, rows, emptyText }: ReservationTableProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const open = (id: string) =>
+    navigate(`/hotel/reservations/${id}`, { state: fromState(location.pathname, location.search) });
   if (rows.length === 0) {
     return <p className="text-muted-foreground text-sm">{emptyText}</p>;
   }
@@ -50,9 +54,9 @@ export function ReservationTable({ caption, rows, emptyText }: ReservationTableP
             key={r.id}
             tabIndex={0}
             className="cursor-pointer"
-            onClick={() => navigate(`/hotel/reservations/${r.id}`)}
+            onClick={() => open(r.id)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") navigate(`/hotel/reservations/${r.id}`);
+              if (e.key === "Enter") open(r.id);
             }}
           >
             <TableCell className="font-medium">{r.code}</TableCell>

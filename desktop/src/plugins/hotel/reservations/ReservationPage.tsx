@@ -8,6 +8,7 @@ import { useCurrentUser } from "@/auth/useCurrentUser";
 import { Button } from "@/components/ui/button";
 import { formatDateTimeVn } from "@/lib/format/date";
 import { formatVnd } from "@/lib/format/currency";
+import { useBackTarget } from "@/lib/navigation/backLink";
 import { StatusBadge } from "../components/StatusBadge";
 import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
 import { failedWithoutData } from "../queryState";
@@ -33,6 +34,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /** Reservation detail: header, guests, online check-in and the action bar. */
 export function ReservationPage() {
   const { t } = useTranslation();
+  const backTarget = useBackTarget("/hotel/reservations");
   const { id } = useParams<{ id: string }>();
   const { currentUser } = useCurrentUser();
   const reservation = useReservation(id);
@@ -85,7 +87,7 @@ export function ReservationPage() {
 
   return (
     <div className="grid gap-6 p-6">
-      <Link to="/hotel/reservations" className="text-muted-foreground text-sm hover:underline">
+      <Link to={backTarget} className="text-muted-foreground text-sm hover:underline">
         {t("hotel.detail.back")}
       </Link>
       <StaleDataNotice query={reservation} />

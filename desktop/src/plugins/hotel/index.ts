@@ -18,6 +18,7 @@ function ReservationPageById() {
 /** Hotel front-desk plugin. */
 export const hotelPlugin: DesktopPlugin = {
   id: "hotel",
+  labelKey: "nav.hotel.group",
   nav: [
     { to: "/hotel", labelKey: "nav.hotel.frontDesk", permission: "hotel.reservations.read", end: true },
     { to: "/hotel/reservations", labelKey: "nav.hotel.reservations", permission: "hotel.reservations.read" },

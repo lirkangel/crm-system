@@ -104,12 +104,12 @@ function renderPage() {
   return renderPageWithClient().view;
 }
 
-function renderPageWithClient() {
+function renderPageWithClient(state?: unknown) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/hotel/reservations/r1"]}>
+        <MemoryRouter initialEntries={[{ pathname: "/hotel/reservations/r1", state }]}>
           <Routes>
             <Route path="/hotel/reservations/:id" element={<ReservationPage />} />
           </Routes>
@@ -148,6 +148,21 @@ describe("ReservationPage", () => {
     expect(screen.getByText("2.000.000 ₫")).toBeInTheDocument();
     expect(screen.getByText("Late arrival")).toBeInTheDocument();
     expect(screen.getByText("AG-77")).toBeInTheDocument();
+  });
+
+  it("back_link_returns_to_where_the_user_came_from", async () => {
+    renderPageWithClient({ from: "/hotel" });
+    await screen.findByRole("heading", { name: /RSV-001/ });
+    expect(screen.getByRole("link", { name: "Quay lại danh sách đặt phòng" })).toHaveAttribute("href", "/hotel");
+  });
+
+  it("back_link_falls_back_to_the_reservation_list", async () => {
+    renderPage();
+    await screen.findByRole("heading", { name: /RSV-001/ });
+    expect(screen.getByRole("link", { name: "Quay lại danh sách đặt phòng" })).toHaveAttribute(
+      "href",
+      "/hotel/reservations",
+    );
   });
 
   it("guest_link_create_copy_revoke", async () => {
