@@ -95,6 +95,7 @@ impl ChangePusher for HttpChangePusher {
             .client
             .put(self.url_for(change))
             .bearer_auth(&self.access_token)
+            .header("Idempotency-Key", &change.client_change_id)
             .header(reqwest::header::CONTENT_TYPE, "application/json")
             .body(change.payload_json.clone());
         if let Some(version) = change.base_version {
@@ -227,6 +228,10 @@ mod tests {
         let mock = server
             .mock("PUT", "/api/v1/entities/User/u-1")
             .match_header("if-match", "7")
+            .match_header(
+                "idempotency-key",
+                mockito::Matcher::Regex("^[0-9a-f]{32}$".to_string()),
+            )
             .match_header("authorization", "Bearer test-token")
             .match_body("{\"id\":\"u-1\"}")
             .with_status(200)

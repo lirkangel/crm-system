@@ -28,6 +28,7 @@ impl CacheDb {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.execute_batch(SCHEMA)?;
+        ensure_pending_change_client_ids(&conn)?;
         Ok(Self { conn })
     }
 
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS cache_entities (
 
 CREATE TABLE IF NOT EXISTS pending_changes (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_change_id TEXT NOT NULL,
     op           TEXT    NOT NULL,
     entity_type  TEXT    NOT NULL,
     entity_id    TEXT    NOT NULL,
@@ -59,6 +61,36 @@ CREATE TABLE IF NOT EXISTS pending_changes (
 CREATE INDEX IF NOT EXISTS idx_pending_changes_queued_at
     ON pending_changes (queued_at, id);
 ";
+
+fn ensure_pending_change_client_ids(conn: &Connection) -> rusqlite::Result<()> {
+    let has_column = {
+        let mut stmt = conn.prepare("PRAGMA table_info(pending_changes)")?;
+        let columns = stmt.query_map([], |row| row.get::<_, String>(1))?;
+        columns
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .iter()
+            .any(|column| column == "client_change_id")
+    };
+
+    if !has_column {
+        conn.execute(
+            "ALTER TABLE pending_changes ADD COLUMN client_change_id TEXT",
+            [],
+        )?;
+    }
+    conn.execute(
+        "UPDATE pending_changes
+         SET client_change_id = lower(hex(randomblob(16)))
+         WHERE client_change_id IS NULL OR client_change_id = ''",
+        [],
+    )?;
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_changes_client_change_id
+         ON pending_changes (client_change_id)",
+        [],
+    )?;
+    Ok(())
+}
 
 #[cfg(test)]
 mod tests {
@@ -105,8 +137,34 @@ mod tests {
 
         let mut stmt = db
             .connection()
-            .prepare("SELECT op, entity_type, entity_id, payload_json, base_version, queued_at FROM pending_changes")
+            .prepare("SELECT client_change_id, op, entity_type, entity_id, payload_json, base_version, queued_at FROM pending_changes")
             .unwrap();
-        assert_eq!(stmt.column_count(), 6);
+        assert_eq!(stmt.column_count(), 7);
+    }
+
+    #[test]
+    fn opening_an_existing_cache_backfills_client_change_ids() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE pending_changes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                op TEXT NOT NULL,
+                entity_type TEXT NOT NULL,
+                entity_id TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                base_version INTEGER,
+                queued_at TEXT NOT NULL
+             );
+             INSERT INTO pending_changes
+                (op, entity_type, entity_id, payload_json, base_version, queued_at)
+             VALUES ('UPDATE', 'User', 'u-1', '{}', 1, '2026-06-11T10:00:00Z');",
+        )
+        .unwrap();
+
+        let db = CacheDb::with_connection(conn).unwrap();
+        let queued = db.pending_changes().unwrap();
+
+        assert_eq!(queued.len(), 1);
+        assert_eq!(queued[0].client_change_id.len(), 32);
     }
 }

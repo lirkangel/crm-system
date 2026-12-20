@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct PendingChange {
     pub id: i64,
+    pub client_change_id: String,
     pub op: String,
     pub entity_type: String,
     pub entity_id: String,
@@ -34,8 +35,9 @@ impl CacheDb {
     /// Appends a change to the queue; returns its queue id.
     pub fn enqueue_change(&self, change: &NewPendingChange) -> rusqlite::Result<i64> {
         self.connection().execute(
-            "INSERT INTO pending_changes (op, entity_type, entity_id, payload_json, base_version, queued_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO pending_changes
+                (client_change_id, op, entity_type, entity_id, payload_json, base_version, queued_at)
+             VALUES (lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 change.op,
                 change.entity_type,
@@ -51,18 +53,19 @@ impl CacheDb {
     /// All queued changes in drain order (queued_at, then insertion order).
     pub fn pending_changes(&self) -> rusqlite::Result<Vec<PendingChange>> {
         let mut stmt = self.connection().prepare(
-            "SELECT id, op, entity_type, entity_id, payload_json, base_version, queued_at
+            "SELECT id, client_change_id, op, entity_type, entity_id, payload_json, base_version, queued_at
              FROM pending_changes ORDER BY queued_at, id",
         )?;
         let rows = stmt.query_map([], |row| {
             Ok(PendingChange {
                 id: row.get(0)?,
-                op: row.get(1)?,
-                entity_type: row.get(2)?,
-                entity_id: row.get(3)?,
-                payload_json: row.get(4)?,
-                base_version: row.get(5)?,
-                queued_at: row.get(6)?,
+                client_change_id: row.get(1)?,
+                op: row.get(2)?,
+                entity_type: row.get(3)?,
+                entity_id: row.get(4)?,
+                payload_json: row.get(5)?,
+                base_version: row.get(6)?,
+                queued_at: row.get(7)?,
             })
         })?;
         rows.collect()
@@ -121,6 +124,28 @@ mod tests {
         assert_eq!(queued.len(), 1);
         assert_eq!(queued[0].entity_id, "u-1");
         assert_eq!(queued[0].op, "UPDATE");
+        assert!(!queued[0].client_change_id.is_empty());
+    }
+
+    #[test]
+    fn each_queued_change_gets_a_stable_unique_client_id() {
+        let db = CacheDb::open_in_memory().unwrap();
+        db.enqueue_change(&change("u-1", "2026-06-11T10:00:00Z"))
+            .unwrap();
+        db.enqueue_change(&change("u-2", "2026-06-11T10:01:00Z"))
+            .unwrap();
+
+        let first_read = db.pending_changes().unwrap();
+        let second_read = db.pending_changes().unwrap();
+
+        assert_eq!(
+            first_read[0].client_change_id,
+            second_read[0].client_change_id
+        );
+        assert_ne!(
+            first_read[0].client_change_id,
+            first_read[1].client_change_id
+        );
     }
 
     #[test]

@@ -613,9 +613,9 @@ F-EPIC-1 (scaffold) ─► F-EPIC-2 (auth UI) ─► F-EPIC-3 (data) ─► F-EP
 **Done (TDD):** `cache::entities` — `put_entity` (upsert, freshest server read wins), `get_entity` (`Option`), `list_entities` (per type, ordered). 4 tests incl. round-trip and stale-copy replacement; cargo 28/28 green. Verified 2026-06-11.
 
 ### D203 — Pending-changes queue · `DONE` · P0 · (needs D201)
-**Expected:** `pending_changes(op, entity_type, entity_id, payload_json, base_version, queued_at)`.
+**Expected:** `pending_changes(client_change_id, op, entity_type, entity_id, payload_json, base_version, queued_at)`.
 **Acceptance:** an offline write persists in the queue and survives restart.
-**Done (TDD):** `cache::queue` — `enqueue_change` (returns queue id), `pending_changes` (drain order: queued_at then id; carries `base_version` for D302's `If-Match`), `remove_change` (post-sync dequeue). 3 tests incl. restart survival against a real DB file; cargo 31/31 green. Verified 2026-06-11.
+**Done (TDD):** `cache::queue` — `enqueue_change` (returns queue id), `pending_changes` (drain order: queued_at then id; carries `base_version` for D302's `If-Match`), `remove_change` (post-sync dequeue). Every row gets a stable random 128-bit `client_change_id`; existing SQLite caches are backfilled idempotently on open. Verified 2026-06-27; ported to main 2026-12-21.
 
 ## D-EPIC-3 — Sync engine
 
@@ -627,7 +627,7 @@ F-EPIC-1 (scaffold) ─► F-EPIC-2 (auth UI) ─► F-EPIC-3 (data) ─► F-EP
 ### D302 — Drain queue with optimistic lock · `DONE` · P0 · (needs D301, B-EPIC-4)
 **Expected:** PUT/POST each pending change with `If-Match: <base_version>`.
 **Acceptance:** queued changes flush in order when online.
-**Done (TDD):** `sync::drain` — pushes queued changes oldest-first via the `ChangePusher` trait; each accepted change is dequeued before the next is sent. `HttpChangePusher` PUTs `{base}/api/v1/entities/{type}/{id}` with `If-Match: <base_version>` + bearer (mockito-verified headers/body/URL). Note: the generic entity-write endpoint is a forward contract — server side lands with the first plugin entity API. cargo 47/47 green. Verified 2026-06-11.
+**Done (TDD):** `sync::drain` — pushes queued changes oldest-first via the `ChangePusher` trait; each accepted change is dequeued before the next is sent. `HttpChangePusher` PUTs `{base}/api/v1/entities/{type}/{id}` with `If-Match: <base_version>`, bearer, and `Idempotency-Key: <client_change_id>` (mockito-verified). Note: the generic entity-write endpoint is a forward contract — server-side consumption of this key lands with the first plugin entity API. Verified 2026-06-27; ported to main 2026-12-21.
 
 ### D303 — Response handling · `DONE` · P0 · (needs D302)
 **Expected:** 200 → mark synced; 409 → mark conflict; 5xx/timeout → exponential backoff (1→60s).
