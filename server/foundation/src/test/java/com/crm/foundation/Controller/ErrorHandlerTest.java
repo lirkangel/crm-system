@@ -2,6 +2,7 @@ package com.crm.foundation.Controller;
 
 import com.crm.foundation.Exception.AuthException;
 import com.crm.foundation.Exception.BadRequestException;
+import com.crm.foundation.Exception.IdempotencyConflictException;
 import com.crm.foundation.Exception.NotFoundException;
 import com.crm.foundation.Plugin.InvalidPluginPackageException;
 import com.crm.foundation.Plugin.PluginProblem;
@@ -220,6 +221,15 @@ class ErrorHandlerTest {
 
         assertProblemBasics(problem, 409, "urn:problem-type:conflict");
         assertThat(problem.getProperties().get("code")).isEqualTo("CONFLICT");
+    }
+
+    @Test
+    void idempotency_key_reuse_problem_is_409() {
+        ProblemDetail problem = handler.handleIdempotencyConflict(
+            new IdempotencyConflictException("Idempotency-Key was already used for another request"));
+
+        assertProblemBasics(problem, 409, "urn:problem-type:conflict");
+        assertThat(problem.getProperties().get("code")).isEqualTo("IDEMPOTENCY_KEY_REUSED");
     }
 
     @Test

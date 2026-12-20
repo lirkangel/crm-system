@@ -6,6 +6,7 @@ import com.crm.foundation.DTO.CreateUserRequest;
 import com.crm.foundation.DTO.UserResponse;
 import com.crm.foundation.Domain.User;
 import com.crm.foundation.Security.CorePermissions;
+import com.crm.foundation.Service.IdempotentUserCreationService;
 import com.crm.foundation.Service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,7 @@ class UserControllerCreateTest {
     @Autowired ObjectMapper objectMapper;
 
     @MockitoBean UserService userService;
+    @MockitoBean IdempotentUserCreationService idempotentUserCreationService;
     @MockitoBean JwtTokenProvider jwtTokenProvider;
 
     @Test
@@ -56,25 +58,61 @@ class UserControllerCreateTest {
         created.setEmail("charlie@hotel.local");
         created.setEnabled(true);
 
-        when(userService.createUser(any(CreateUserRequest.class), any(), any())).thenReturn(created);
+        when(idempotentUserCreationService.createUser(any(), any(CreateUserRequest.class), any(), any()))
+            .thenReturn(new IdempotentUserCreationService.Result(created, false));
 
         mvc.perform(post("/api/v1/users")
                 .with(authentication(actorAuth))
+                .header("Idempotency-Key", "create-charlie-1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(
                     new CreateUserRequest("charlie", "charlie@hotel.local", "pass123"))))
             .andExpect(status().isCreated())
+            .andExpect(header().string("Idempotency-Replayed", "false"))
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.code").value("USER_CREATE_OK"))
             .andExpect(jsonPath("$.data.username").value("charlie"));
 
-        verify(userService).createUser(any(CreateUserRequest.class), eq(actorId), any());
+        verify(idempotentUserCreationService)
+            .createUser(eq("create-charlie-1"), any(CreateUserRequest.class), eq(actorId), any());
+    }
+
+    @Test
+    @WithMockUser(username = "00000000-0000-0000-0000-000000000001", authorities = CorePermissions.USERS_WRITE)
+    void createUser_replayedRequestReturnsOriginalSuccessWithoutCreatingAgain() throws Exception {
+        User created = new User();
+        created.setId(UUID.fromString("00000000-0000-0000-0000-000000000077"));
+        created.setUsername("charlie");
+        created.setEmail("charlie@hotel.local");
+        created.setEnabled(true);
+        when(idempotentUserCreationService.createUser(any(), any(CreateUserRequest.class), any(), any()))
+            .thenReturn(new IdempotentUserCreationService.Result(created, true));
+
+        mvc.perform(post("/api/v1/users")
+                .header("Idempotency-Key", "create-charlie-1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new CreateUserRequest("charlie", "charlie@hotel.local", "pass123"))))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Idempotency-Replayed", "true"))
+            .andExpect(jsonPath("$.data.id").value("00000000-0000-0000-0000-000000000077"));
+    }
+
+    @Test
+    @WithMockUser(username = "00000000-0000-0000-0000-000000000001", authorities = CorePermissions.USERS_WRITE)
+    void createUser_withoutIdempotencyKeyReturns400() throws Exception {
+        mvc.perform(post("/api/v1/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new CreateUserRequest("charlie", "charlie@hotel.local", "pass123"))))
+            .andExpect(status().isBadRequest());
     }
 
     @Test
     @WithMockUser
     void createUser_withoutUsersWriteAuthority_returns403() throws Exception {
         mvc.perform(post("/api/v1/users")
+                .header("Idempotency-Key", "create-eve-1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(
                     new CreateUserRequest("eve", "eve@hotel.local", "pass123"))))

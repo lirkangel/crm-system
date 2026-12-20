@@ -82,6 +82,11 @@ foundation:
     access-ttl-seconds: ${JWT_ACCESS_TTL:900}       # access JWT lifetime (seconds)
     refresh-ttl-seconds: ${JWT_REFRESH_TTL:604800}  # 7 days — used by refresh-token flow elsewhere
 
+  idempotency:
+    # How long an Idempotency-Key is remembered; a retry after this creates (or conflicts) anew.
+    retention-hours: ${IDEMPOTENCY_RETENTION_HOURS:24}
+    cleanup-cron: ${IDEMPOTENCY_CLEANUP_CRON:0 30 3 * * *}   # daily 03:30, deletes expired keys
+
   plugins:
     directory: ${PLUGINS_DIR:plugins}
 

@@ -156,6 +156,11 @@ F-EPIC-1 (scaffold) ─► F-EPIC-2 (auth UI) ─► F-EPIC-3 (data) ─► F-EP
 **Acceptance:** a rolled-back data write produces no change_event (verified in a test).
 **Done:** `ChangeEventServiceImpl.record` uses `@Transactional(REQUIRED)`, so it joins the caller's transaction. `ChangeEventSameTransactionIT` uses `TransactionTemplate` to verify: rolled-back write produces no rows; committed write produces exactly one row. Verified 2026-06-09 (commit 5efa7eb).
 
+### T011b — Idempotent user creation · `DONE` · P1 · (needs T011a)
+**Expected:** retrying `POST /api/v1/users` after a lost response does not create another user or repeat its change/audit events.
+**Acceptance:** `Idempotency-Key` is required (missing → 400, blank or over 128 characters → 400); the same actor + key + request returns the original user with `Idempotency-Replayed: true`; reusing a key for another request (other username/email, or the same with another password) returns 409 `IDEMPOTENCY_KEY_REUSED`.
+**Done (TDD):** V5 adds an actor-scoped `idempotency_request` table. `IdempotentUserCreationServiceImpl` claims the key with `INSERT ... ON CONFLICT DO NOTHING`, creates the user and completes the claim in one transaction, and replays by resource id without calling `UserService.createUser` again. The request fingerprint is SHA-256 of username and email only; the password never goes into it, and a replay checks it against the created user's BCrypt hash. `IdempotencyRequestCleanup` deletes keys older than `foundation.idempotency.retention-hours` (default 24) daily at 03:30. Covered by unit/WebMvc tests and the Docker-backed `UserCreationIdempotencyIT` (replay, password conflict, cleanup). Ported from the June WIP 2026-12-21.
+
 ### T012 — Delta feed endpoint · `DONE` · P1 · (needs T011)
 **Expected:** `GET /api/v1/sync/changes?since=...` returns ordered change events; secured + permissioned; explicit response DTO.
 **Acceptance:** client pulls changes incrementally by timestamp/cursor; unauthorized access is rejected.

@@ -4,6 +4,7 @@ import com.crm.foundation.Component.JwtTokenProvider;
 import com.crm.foundation.Config.WebSecurityConfig;
 import com.crm.foundation.Domain.User;
 import com.crm.foundation.Security.CorePermissions;
+import com.crm.foundation.Service.IdempotentUserCreationService;
 import com.crm.foundation.Service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +31,7 @@ class UserControllerSecurityTest {
     @Autowired MockMvc mvc;
 
     @MockitoBean UserService userService;
+    @MockitoBean IdempotentUserCreationService idempotentUserCreationService;
     @MockitoBean JwtTokenProvider jwtTokenProvider;
 
     @Test

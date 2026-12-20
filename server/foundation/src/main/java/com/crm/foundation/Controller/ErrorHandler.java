@@ -2,6 +2,7 @@ package com.crm.foundation.Controller;
 
 import com.crm.foundation.Exception.AuthException;
 import com.crm.foundation.Exception.BadRequestException;
+import com.crm.foundation.Exception.IdempotencyConflictException;
 import com.crm.foundation.Exception.NotFoundException;
 import com.crm.foundation.Plugin.InvalidPluginPackageException;
 import com.crm.foundation.Plugin.PluginProblem;
@@ -144,6 +145,11 @@ public class ErrorHandler {
     public ProblemDetail handleConflict(OptimisticLockingFailureException ex) {
         return problem(HttpStatus.CONFLICT, TYPE_CONFLICT, "CONFLICT",
             "The resource was modified concurrently; reload and retry");
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ProblemDetail handleIdempotencyConflict(IdempotencyConflictException ex) {
+        return problem(HttpStatus.CONFLICT, TYPE_CONFLICT, "IDEMPOTENCY_KEY_REUSED", ex.getMessage());
     }
 
     @ExceptionHandler(InvalidPluginPackageException.class)

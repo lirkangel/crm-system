@@ -6,6 +6,7 @@ import com.crm.foundation.DTO.CreateUserRequest;
 import com.crm.foundation.DTO.UserResponse;
 import com.crm.foundation.Domain.User;
 import com.crm.foundation.Security.CorePermissions;
+import com.crm.foundation.Service.IdempotentUserCreationService;
 import com.crm.foundation.Service.UserService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,18 +28,22 @@ import java.util.UUID;
 public class UserController {
 
     private final UserService userService;
+    private final IdempotentUserCreationService idempotentUserCreationService;
 
     @PostMapping
     @PreAuthorize("hasAuthority('" + CorePermissions.USERS_WRITE + "')")
     public ResponseEntity<CommonResponse<UserResponse>> createUser(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody CreateUserRequest request,
             @AuthenticationPrincipal User actor,
             HttpServletRequest httpRequest) {
         // JwtAuthenticationFilter installs the User entity as principal; getName() is not the id
         UUID actorId = actor != null ? actor.getId() : null;
-        var created = userService.createUser(request, actorId, httpRequest.getRemoteAddr());
+        var result = idempotentUserCreationService.createUser(
+            idempotencyKey, request, actorId, httpRequest.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(CommonResponse.success("USER_CREATE_OK", "User created", UserResponse.from(created)));
+            .header("Idempotency-Replayed", Boolean.toString(result.replayed()))
+            .body(CommonResponse.success("USER_CREATE_OK", "User created", UserResponse.from(result.user())));
     }
 
     @GetMapping("/{id}")
