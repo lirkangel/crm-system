@@ -76,8 +76,9 @@ crm:
 # ── Foundation-specific properties ──────────────────────────────────────────
 foundation:
   jwt:
-    # >= 32 UTF-8 bytes required for HS256 (JJWT); override in production via env
-    secret: ${JWT_SECRET:abcdefghijklmnopqrstuvwxyz123456}
+    # Signs every login token; >= 32 UTF-8 bytes (HS256). No default: the server
+    # refuses to start without JWT_SECRET, so a published value can never sign tokens.
+    secret: ${JWT_SECRET}
     access-ttl-seconds: ${JWT_ACCESS_TTL:900}       # access JWT lifetime (seconds)
     refresh-ttl-seconds: ${JWT_REFRESH_TTL:604800}  # 7 days — used by refresh-token flow elsewhere
 

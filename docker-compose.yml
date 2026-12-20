@@ -22,6 +22,7 @@ services:
     container_name: crm-server
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/foundation
+      JWT_SECRET: ${JWT_SECRET:-}   # export a random value of >= 32 chars; the server refuses to start without it
       DB_USER: foundation
       DB_PASS: foundation
     ports:

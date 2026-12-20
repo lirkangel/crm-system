@@ -80,6 +80,7 @@ cp plugins/hotel/target/hotel-*-plugin.zip foundation/plugins/
 cd foundation
 cp src/main/resources/application.yml src/main/resources/application-local.yml
 # edit application-local.yml with your DB credentials
+export JWT_SECRET="$(openssl rand -hex 32)"     # required: the server will not start without it
 mvn spring-boot:run -Dspring-boot.run.profiles=local
 ```
 

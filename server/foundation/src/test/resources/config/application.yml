@@ -2,6 +2,10 @@
 # Lives under config/ on purpose: a test-classpath application.yml would hide
 # the main one entirely (no JWT secret, datasource or plugin settings).
 # Keep context startup quiet and avoid external I/O where possible.
+foundation:
+  jwt:
+    # Tests only; production must set JWT_SECRET (main config has no default).
+    secret: test-only-jwt-secret-never-use-in-production
 management:
   health:
     mail:
