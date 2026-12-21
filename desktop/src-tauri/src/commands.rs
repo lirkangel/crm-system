@@ -1,4 +1,4 @@
-use crate::auth::{AuthSession, AuthStatus};
+use crate::auth::{AuthSession, AuthStatus, WebviewAuthStatus};
 use crate::auth_client::AuthApiClient;
 use crate::config::BackendConfig;
 use crate::error::ShellError;
@@ -121,8 +121,8 @@ pub fn backend_config(state: State<'_, ShellState>) -> BackendConfig {
 }
 
 #[tauri::command]
-pub fn auth_status(state: State<'_, ShellState>) -> AuthStatus {
-    get_auth_status(&state)
+pub fn auth_status(state: State<'_, ShellState>) -> WebviewAuthStatus {
+    get_auth_status(&state).into()
 }
 
 #[tauri::command]
@@ -131,21 +131,21 @@ pub async fn login(
     password: String,
     state: State<'_, ShellState>,
     auth_api: State<'_, AuthApiClient>,
-) -> Result<AuthStatus, String> {
+) -> Result<WebviewAuthStatus, String> {
     let config = state.backend_config();
     let session = auth_api
         .login(&config, username, password)
         .await
         .map_err(|error| error.to_string())?;
 
-    Ok(apply_login(&state, session))
+    Ok(apply_login(&state, session).into())
 }
 
 #[tauri::command]
 pub async fn logout(
     state: State<'_, ShellState>,
     auth_api: State<'_, AuthApiClient>,
-) -> Result<AuthStatus, String> {
+) -> Result<WebviewAuthStatus, String> {
     let status = apply_local_logout(&state).map_err(|error| error.to_string())?;
     let refresh_token = status
         .pending_logout_revoke
@@ -154,22 +154,22 @@ pub async fn logout(
     let config = state.backend_config();
 
     let outcome = auth_api.revoke(&config, &refresh_token).await;
-    reconcile_after_revoke(&state, &refresh_token, outcome)
+    reconcile_after_revoke(&state, &refresh_token, outcome).map(Into::into)
 }
 
 #[tauri::command]
 pub async fn refresh(
     state: State<'_, ShellState>,
     auth_api: State<'_, AuthApiClient>,
-) -> Result<AuthStatus, String> {
+) -> Result<WebviewAuthStatus, String> {
     let epoch = state.session_epoch();
     let Some(session) = state.auth_status().session else {
-        return Ok(get_auth_status(&state));
+        return Ok(get_auth_status(&state).into());
     };
     let config = state.backend_config();
 
     let outcome = auth_api.refresh(&config, &session.refresh_token).await;
-    finish_refresh(&state, &auth_api, &config, epoch, outcome).await
+    finish_refresh(&state, &auth_api, &config, epoch, outcome).await.map(Into::into)
 }
 
 /// Startup path (D501): if a previous run left a refresh token in the OS
@@ -182,33 +182,33 @@ pub async fn refresh(
 pub async fn restore_session(
     state: State<'_, ShellState>,
     auth_api: State<'_, AuthApiClient>,
-) -> Result<AuthStatus, String> {
+) -> Result<WebviewAuthStatus, String> {
     let epoch = state.session_epoch();
     let status = get_auth_status(&state);
     if status.is_authenticated {
-        return Ok(status);
+        return Ok(status.into());
     }
     let Some(refresh_token) = state.stored_refresh_token() else {
-        return Ok(status);
+        return Ok(status.into());
     };
     let config = state.backend_config();
 
     let outcome = auth_api.refresh(&config, &refresh_token).await;
-    finish_refresh(&state, &auth_api, &config, epoch, outcome).await
+    finish_refresh(&state, &auth_api, &config, epoch, outcome).await.map(Into::into)
 }
 
 #[tauri::command]
 pub async fn sync_pending_logout_revoke(
     state: State<'_, ShellState>,
     auth_api: State<'_, AuthApiClient>,
-) -> Result<AuthStatus, String> {
+) -> Result<WebviewAuthStatus, String> {
     let Some(refresh_token) = state.pending_logout_revoke() else {
-        return Ok(get_auth_status(&state));
+        return Ok(get_auth_status(&state).into());
     };
     let config = state.backend_config();
 
     let outcome = auth_api.revoke(&config, &refresh_token).await;
-    reconcile_after_revoke(&state, &refresh_token, outcome)
+    reconcile_after_revoke(&state, &refresh_token, outcome).map(Into::into)
 }
 
 #[cfg(test)]

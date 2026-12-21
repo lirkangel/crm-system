@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { invoke } from "@/lib/tauri";
 import type { AuthStatus } from "./types";
-import { getAuthStatus, login, logout, refresh } from "./authClient";
+import { getAuthStatus, login, logout, refresh, restoreSession } from "./authClient";
 
 vi.mock("@/lib/tauri", () => ({
   invoke: vi.fn(),
@@ -14,11 +14,10 @@ const authenticatedStatus: AuthStatus = {
   session: {
     accessToken: "access.jwt",
     accessTokenExpiresAt: "2030-01-01T00:15:00Z",
-    refreshToken: "00000000-0000-0000-0000-000000000001",
     refreshTokenExpiresAt: "2030-01-08T00:00:00Z",
     tokenType: "Bearer",
   },
-  pendingLogoutRevoke: null,
+  hasPendingLogoutRevoke: false,
   isAuthenticated: true,
 };
 
@@ -58,5 +57,40 @@ describe("authClient", () => {
     await getAuthStatus();
 
     expect(invokeMock).toHaveBeenCalledWith("auth_status");
+  });
+
+  it("restoreSession invokes the `restore_session` command", async () => {
+    invokeMock.mockResolvedValue(authenticatedStatus);
+
+    const result = await restoreSession();
+
+    expect(invokeMock).toHaveBeenCalledWith("restore_session");
+    expect(result).toEqual(authenticatedStatus);
+  });
+
+  it("restoreSession shares one in-flight exchange (the stored token is single-use)", async () => {
+    let resolve!: (status: AuthStatus) => void;
+    invokeMock.mockReturnValue(new Promise<AuthStatus>((r) => (resolve = r)));
+
+    const first = restoreSession();
+    const second = restoreSession();
+    resolve(authenticatedStatus);
+
+    await expect(first).resolves.toEqual(authenticatedStatus);
+    await expect(second).resolves.toEqual(authenticatedStatus);
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+
+    // Once settled, a later call starts a new exchange.
+    invokeMock.mockResolvedValue(authenticatedStatus);
+    await restoreSession();
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("restoreSession allows a retry after a failed exchange", async () => {
+    invokeMock.mockRejectedValueOnce("Backend unreachable");
+    await expect(restoreSession()).rejects.toBe("Backend unreachable");
+
+    invokeMock.mockResolvedValue(authenticatedStatus);
+    await expect(restoreSession()).resolves.toEqual(authenticatedStatus);
   });
 });

@@ -2,19 +2,26 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { getAuthStatus, logout as logoutClient } from "./authClient";
+import { logout as logoutClient, restoreSession } from "./authClient";
 import type { AuthStatus } from "./types";
 
 export interface AuthContextValue {
   status: AuthStatus | null;
   isAuthenticated: boolean;
-  /** Access token kept in memory for the API client to attach as a bearer. */
+  /**
+   * Access token kept in memory only (never web storage) for the API client to
+   * attach as a bearer. The refresh token never reaches the webview.
+   */
   accessToken: string | null;
-  /** True until the initial shell auth status has been hydrated. */
+  /** True until the startup session restore has settled. */
   loading: boolean;
   /** Adopt a status returned by a login call (no extra round-trip). */
   adoptStatus: (status: AuthStatus) => void;
-  /** Drop the local session without a shell call (e.g. refresh failed). */
+  /**
+   * Unrecoverable auth failure (refresh failed / still 401): drop the session
+   * here at once and end it in the shell too, so the keychain token cannot be
+   * restored on the next launch. Silent — no toast.
+   */
   clearSession: () => void;
   /** Revoke + clear the session via the shell. */
   logout: () => Promise<void>;
@@ -27,11 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Hydrate from the Rust shell (source of truth). Outside the desktop shell
-  // (browser/tests) the command rejects — treat that as logged out.
+  // Hydrate from the Rust shell (source of truth), restoring a session from
+  // the OS keychain when a previous run left one. A failed restore (backend
+  // unreachable) or no shell at all (browser/tests) means logged out.
   useEffect(() => {
     let active = true;
-    getAuthStatus()
+    restoreSession()
       .then((hydrated) => {
         if (active) setStatus(hydrated);
       })
@@ -52,6 +60,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(() => {
     setStatus(null);
+    // Usually the shell has already dropped the session (rejected refresh),
+    // in which case this call just reports there is nothing to log out.
+    logoutClient().catch(() => {});
   }, []);
 
   const logout = useCallback(async () => {

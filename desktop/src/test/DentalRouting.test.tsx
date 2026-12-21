@@ -24,11 +24,10 @@ function status(token: string): AuthStatus {
     session: {
       accessToken: token,
       accessTokenExpiresAt: "2030-01-01T00:15:00Z",
-      refreshToken: "00000000-0000-0000-0000-000000000001",
       refreshTokenExpiresAt: "2030-01-08T00:00:00Z",
       tokenType: "Bearer",
     },
-    pendingLogoutRevoke: null,
+    hasPendingLogoutRevoke: false,
     isAuthenticated: true,
   };
 }
@@ -82,7 +81,7 @@ describe("dental routes with the real current-user chain", () => {
     vi.stubGlobal("fetch", fetchMock);
     shell.invoke.mockReset();
     shell.invoke.mockImplementation((command: string) =>
-      command === "auth_status" ? Promise.resolve(status("access.first")) : Promise.reject(new Error("no shell")),
+      command === "restore_session" ? Promise.resolve(status("access.first")) : Promise.reject(new Error("no shell")),
     );
     await i18n.changeLanguage("vi");
   });

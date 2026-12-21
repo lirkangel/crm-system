@@ -1,15 +1,14 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthProvider } from "@/auth/AuthContext";
+import { AuthProvider, useAuth } from "@/auth/AuthContext";
+import { logout, refresh, restoreSession } from "@/auth/authClient";
+import type { AuthStatus } from "@/auth/types";
 import { ApiProvider, useApi } from "./ApiProvider";
 
 vi.mock("@/auth/authClient", () => ({
-  getAuthStatus: vi.fn().mockResolvedValue({
-    session: null,
-    pendingLogoutRevoke: null,
-    isAuthenticated: false,
-  }),
+  restoreSession: vi.fn(),
   refresh: vi.fn(),
   logout: vi.fn(),
 }));
@@ -18,26 +17,117 @@ vi.mock("@/lib/tauri", () => ({
   invoke: vi.fn().mockRejectedValue(new Error("no shell")),
 }));
 
+const restoreSessionMock = vi.mocked(restoreSession);
+const refreshMock = vi.mocked(refresh);
+const logoutMock = vi.mocked(logout);
+
+const loggedOutStatus: AuthStatus = {
+  session: null,
+  hasPendingLogoutRevoke: false,
+  isAuthenticated: false,
+};
+
+function authedWith(accessToken: string): AuthStatus {
+  return {
+    session: {
+      accessToken,
+      accessTokenExpiresAt: "2030-01-01T00:15:00Z",
+      refreshTokenExpiresAt: "2030-01-08T00:00:00Z",
+      tokenType: "Bearer",
+    },
+    hasPendingLogoutRevoke: false,
+    isAuthenticated: true,
+  };
+}
+
 function Probe() {
   const api = useApi();
+  const { isAuthenticated, accessToken } = useAuth();
   return (
-    <span data-testid="api">
-      {String(typeof api.get === "function" && typeof api.post === "function")}
-    </span>
+    <div>
+      <span data-testid="api">
+        {String(typeof api.get === "function" && typeof api.post === "function")}
+      </span>
+      <span data-testid="authed">{String(isAuthenticated)}</span>
+      <span data-testid="token">{accessToken ?? ""}</span>
+      <button onClick={() => void api.get("/api/v1/auth/me").catch(() => {})}>call</button>
+    </div>
   );
 }
 
+function renderProbe() {
+  return render(
+    <AuthProvider>
+      <ApiProvider>
+        <Probe />
+      </ApiProvider>
+    </AuthProvider>,
+  );
+}
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 describe("ApiProvider", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    restoreSessionMock.mockReset();
+    refreshMock.mockReset();
+    logoutMock.mockReset();
+    fetchMock.mockReset();
+    restoreSessionMock.mockResolvedValue(loggedOutStatus);
+    logoutMock.mockResolvedValue(loggedOutStatus);
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("provides an api client to consumers", () => {
-    render(
-      <AuthProvider>
-        <ApiProvider>
-          <Probe />
-        </ApiProvider>
-      </AuthProvider>,
-    );
+    renderProbe();
 
     expect(screen.getByTestId("api")).toHaveTextContent("true");
+  });
+
+  it("refreshes through the shell on 401 and retries with the new access token", async () => {
+    restoreSessionMock.mockResolvedValue(authedWith("old-access"));
+    refreshMock.mockResolvedValue(authedWith("new-access"));
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, { success: false, code: "AUTH", message: "expired" }))
+      .mockResolvedValueOnce(jsonResponse(200, { success: true, code: "OK", message: "", data: {} }));
+    renderProbe();
+    await waitFor(() => expect(screen.getByTestId("token")).toHaveTextContent("old-access"));
+
+    await userEvent.click(screen.getByRole("button", { name: "call" }));
+
+    await waitFor(() => expect(screen.getByTestId("token")).toHaveTextContent("new-access"));
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+    const retryInit = fetchMock.mock.calls[1][1] as RequestInit;
+    expect((retryInit.headers as Record<string, string>).Authorization).toBe("Bearer new-access");
+    expect(logoutMock).not.toHaveBeenCalled();
+  });
+
+  it("logs out in the shell too when the refresh token is rejected", async () => {
+    restoreSessionMock.mockResolvedValue(authedWith("old-access"));
+    // The shell reports a rejected refresh token as a logged-out status.
+    refreshMock.mockResolvedValue(loggedOutStatus);
+    fetchMock.mockResolvedValue(
+      jsonResponse(401, { success: false, code: "AUTH", message: "expired" }),
+    );
+    renderProbe();
+    await waitFor(() => expect(screen.getByTestId("authed")).toHaveTextContent("true"));
+
+    await userEvent.click(screen.getByRole("button", { name: "call" }));
+
+    await waitFor(() => expect(screen.getByTestId("authed")).toHaveTextContent("false"));
+    expect(screen.getByTestId("token")).toHaveTextContent("");
+    expect(logoutMock).toHaveBeenCalledTimes(1);
   });
 
   it("throws when useApi is used outside an ApiProvider", () => {

@@ -5,11 +5,11 @@ import { I18nextProvider } from "react-i18next";
 
 import App from "@/App";
 import i18n from "@/i18n";
-import { getAuthStatus, login } from "@/auth/authClient";
+import { restoreSession, login } from "@/auth/authClient";
 import type { AuthStatus } from "@/auth/types";
 
 vi.mock("@/auth/authClient", () => ({
-  getAuthStatus: vi.fn(),
+  restoreSession: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
   refresh: vi.fn(),
@@ -20,12 +20,12 @@ vi.mock("@/lib/tauri", () => ({
   invoke: vi.fn().mockRejectedValue(new Error("no shell")),
 }));
 
-const getAuthStatusMock = vi.mocked(getAuthStatus);
+const restoreSessionMock = vi.mocked(restoreSession);
 const loginMock = vi.mocked(login);
 
 const loggedOutStatus: AuthStatus = {
   session: null,
-  pendingLogoutRevoke: null,
+  hasPendingLogoutRevoke: false,
   isAuthenticated: false,
 };
 
@@ -33,11 +33,10 @@ const authedStatus: AuthStatus = {
   session: {
     accessToken: "access.jwt",
     accessTokenExpiresAt: "2030-01-01T00:15:00Z",
-    refreshToken: "00000000-0000-0000-0000-000000000001",
     refreshTokenExpiresAt: "2030-01-08T00:00:00Z",
     tokenType: "Bearer",
   },
-  pendingLogoutRevoke: null,
+  hasPendingLogoutRevoke: false,
   isAuthenticated: true,
 };
 
@@ -51,11 +50,19 @@ function renderApp() {
 
 describe("App", () => {
   beforeEach(async () => {
-    getAuthStatusMock.mockReset();
+    restoreSessionMock.mockReset();
     loginMock.mockReset();
-    getAuthStatusMock.mockResolvedValue(loggedOutStatus);
+    restoreSessionMock.mockResolvedValue(loggedOutStatus);
     await i18n.changeLanguage("vi");
     window.history.pushState({}, "", "/");
+  });
+
+  it("skips the login screen when a stored session is restored at startup", async () => {
+    restoreSessionMock.mockResolvedValue(authedStatus);
+    renderApp();
+
+    expect(await screen.findByText("Bạn đã đăng nhập thành công")).toBeInTheDocument();
+    expect(screen.queryByText("Đăng nhập vào hệ thống CRM")).not.toBeInTheDocument();
   });
 
   it("redirects an unauthenticated user to the login screen in Vietnamese", async () => {

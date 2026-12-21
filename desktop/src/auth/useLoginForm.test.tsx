@@ -15,11 +15,10 @@ const authenticatedStatus: AuthStatus = {
   session: {
     accessToken: "access.jwt",
     accessTokenExpiresAt: "2030-01-01T00:15:00Z",
-    refreshToken: "00000000-0000-0000-0000-000000000001",
     refreshTokenExpiresAt: "2030-01-08T00:00:00Z",
     tokenType: "Bearer",
   },
-  pendingLogoutRevoke: null,
+  hasPendingLogoutRevoke: false,
   isAuthenticated: true,
 };
 
