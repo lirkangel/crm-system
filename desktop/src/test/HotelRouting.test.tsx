@@ -86,7 +86,7 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
 });
 const meCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/api/v1/auth/me")).length;
 
-/** Swaps the access token the way a refresh does: the ApiProvider rebuilds its client. */
+/** Swaps the access token the way a refresh does. */
 function TokenRotator() {
   const { adoptStatus } = useAuth();
   return (
@@ -163,7 +163,7 @@ describe("hotel routes with the real current-user chain", () => {
     // The modal makes the page behind it inert to the pointer; a token refresh happens behind it all the same.
     fireEvent.click(screen.getByRole("button", { name: "rotate-token", hidden: true }));
 
-    // The rebuilt client neither refetches /auth/me nor drops the user, so nothing unmounts or redirects.
+    // The new token neither refetches /auth/me nor drops the user, so nothing unmounts or redirects.
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(within(screen.getByRole("dialog")).getByLabelText("Họ và tên")).toHaveValue("Tran Thi B");
     expect(screen.getByTestId("location")).toHaveTextContent("/hotel/reservations/r1");

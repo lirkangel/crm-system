@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 
 const HOTEL_TZ = "Asia/Ho_Chi_Minh";
+const dateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: HOTEL_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 /**
  * The server's business-day cutoff (HOTEL_BUSINESS_DAY_CUTOFF, default 06:00): until then the desk is still on the
@@ -11,12 +17,7 @@ const BUSINESS_DAY_CUTOFF_MS = 6 * 60 * 60 * 1000;
 
 /** The current calendar date in the hotel's timezone as yyyy-MM-dd, whatever the device timezone is. */
 export function hotelToday(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: HOTEL_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
+  const parts = dateFormat.formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }

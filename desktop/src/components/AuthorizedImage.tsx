@@ -16,12 +16,14 @@ interface AuthorizedImageProps {
 /**
  * Shows an image that needs the bearer token. The bytes live only in an object
  * URL, revoked when the image unmounts or `path` changes: never persisted.
+ * One download per showing: the dental server audits every photo view, so nothing
+ * else (the language, a token refresh) may trigger another.
  */
 export function AuthorizedImage({ path, alt, className, notFoundText }: AuthorizedImageProps) {
   const api = useApi();
   const { t } = useTranslation();
   // Keyed by path so a stale result is never shown for a new path.
-  const [state, setState] = useState<{ path: string; src?: string; error?: string; missing?: boolean } | null>(null);
+  const [state, setState] = useState<{ path: string; src?: string; error?: unknown } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,18 +36,18 @@ export function AuthorizedImage({ path, alt, className, notFoundText }: Authoriz
         setState({ path, src: url });
       })
       .catch((err: unknown) => {
-        if (!cancelled) setState({ path, error: describeError(err, t), missing: err instanceof ApiError && err.status === 404 });
+        if (!cancelled) setState({ path, error: err });
       });
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [api, path, t]);
+  }, [api, path]);
 
   const current = state?.path === path ? state : null;
   const src = current?.src;
   const error = current?.error;
-  if (current?.missing && notFoundText) {
+  if (error instanceof ApiError && error.status === 404 && notFoundText) {
     return (
       <p role="status" className={className}>
         {notFoundText}
@@ -53,10 +55,10 @@ export function AuthorizedImage({ path, alt, className, notFoundText }: Authoriz
     );
   }
 
-  if (error) {
+  if (error !== undefined) {
     return (
       <p role="alert" className={className}>
-        {t("common.imageLoadFailed")}: {error}
+        {t("common.imageLoadFailed")}: {describeError(error, t)}
       </p>
     );
   }

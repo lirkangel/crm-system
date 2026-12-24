@@ -12,7 +12,7 @@ import { useBackTarget } from "@/lib/navigation/backLink";
 import { StatusBadge } from "../components/StatusBadge";
 import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
 import { failedWithoutData } from "../queryState";
-import { usePreArrivalGuests, useReservation } from "../hooks";
+import { useFolio, usePreArrivalGuests, useReservation } from "../hooks";
 import { displayDate, hotelBusinessDate, useHotelBusinessToday } from "../today";
 import { CancelDialog } from "./CancelDialog";
 import { FolioSection } from "../folio/FolioSection";
@@ -46,6 +46,8 @@ export function ReservationPage() {
   const canReadSubmissions = hasPermission(currentUser, "hotel.stays.read");
   // Online submissions only matter (and are only offered) before check-in.
   const submissions = usePreArrivalGuests(id, canReadSubmissions && reservation.data?.status === "CONFIRMED");
+  // FolioSection mounts only once the reservation is here: ask for its folio now, alongside, not after.
+  useFolio(id, hasPermission(currentUser, "hotel.folio.read"));
   const businessToday = useHotelBusinessToday();
 
   // A failed background refresh keeps the loaded page (and any open dialog) with a banner; only a first load

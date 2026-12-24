@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const blob = vi.fn();
@@ -6,7 +6,7 @@ const blob = vi.fn();
 const api = { blob };
 vi.mock("@/api/ApiProvider", () => ({ useApi: () => api }));
 
-import "@/i18n";
+import i18n from "@/i18n";
 import { AuthorizedImage } from "./AuthorizedImage";
 
 describe("AuthorizedImage", () => {
@@ -29,6 +29,21 @@ describe("AuthorizedImage", () => {
     blob.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<AuthorizedImage path="/a" alt="scan" />);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("does not download again when the language changes, but translates the error", async () => {
+    await i18n.changeLanguage("vi");
+    blob.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<AuthorizedImage path="/a" alt="scan" />);
+    const vietnamese = (await screen.findByRole("alert")).textContent;
+
+    await act(() => i18n.changeLanguage("en"));
+    try {
+      expect(screen.getByRole("alert").textContent).not.toBe(vietnamese);
+      expect(blob).toHaveBeenCalledTimes(1);
+    } finally {
+      await act(() => i18n.changeLanguage("vi"));
+    }
   });
 
   it("revokes_object_url_on_unmount", async () => {

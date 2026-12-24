@@ -22,6 +22,7 @@ vi.mock("../api", async (importOriginal) => ({
   cancelReservation: vi.fn(),
   undoCheckIn: vi.fn(),
   listRooms: vi.fn(),
+  getFolio: vi.fn(),
 }));
 
 import { ApiError } from "@/api/client";
@@ -148,6 +149,21 @@ describe("ReservationPage", () => {
     expect(screen.getByText("2.000.000 ₫")).toBeInTheDocument();
     expect(screen.getByText("Late arrival")).toBeInTheDocument();
     expect(screen.getByText("AG-77")).toBeInTheDocument();
+  });
+
+  it("asks for the folio alongside the reservation, not after it", async () => {
+    user([...ALL, "hotel.folio.read"]);
+    vi.mocked(hotel.getReservation).mockReturnValue(new Promise(() => {}));
+    vi.mocked(hotel.getFolio).mockReturnValue(new Promise(() => {}));
+    renderPage();
+    await waitFor(() => expect(hotel.getFolio).toHaveBeenCalledWith(apiClient, "r1"));
+    expect(hotel.getReservation).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask for the folio without the permission", async () => {
+    renderPage();
+    await screen.findByRole("heading", { name: /RSV-001/ });
+    expect(hotel.getFolio).not.toHaveBeenCalled();
   });
 
   it("back_link_returns_to_where_the_user_came_from", async () => {

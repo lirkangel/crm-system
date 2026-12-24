@@ -3,7 +3,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -19,12 +21,18 @@ const ApiContext = createContext<ApiClient | undefined>(undefined);
  * Builds the API client from the auth context: attaches the current access
  * token, refreshes via the shell on 401, and clears the session on failure.
  *
- * The client is rebuilt when the access token changes; its single-flight
- * refresh only needs to hold within one token epoch, which this preserves
- * (the token only changes once a refresh has already completed).
+ * The client is stable for the life of a backend URL and reads the token when it
+ * sends: a token refresh is not a new client, so effects that depend on it (the
+ * download of an identity photo) do not rerun.
  */
 export function ApiProvider({ children }: { children: ReactNode }) {
   const { accessToken, adoptStatus, clearSession } = useAuth();
+
+  // Layout effects run before any passive effect, so requests that children start in effects see the new token.
+  const tokenRef = useRef(accessToken);
+  useLayoutEffect(() => {
+    tokenRef.current = accessToken;
+  }, [accessToken]);
 
   const refreshAccessToken = useCallback(async () => {
     const status = await refreshClient();
@@ -51,13 +59,14 @@ export function ApiProvider({ children }: { children: ReactNode }) {
 
   const client = useMemo(
     () =>
+      // eslint-disable-next-line react-hooks/refs -- the client only stores getAccessToken; it runs when a request is sent
       createApiClient({
         baseUrl,
-        getAccessToken: () => accessToken,
+        getAccessToken: () => tokenRef.current,
         refreshAccessToken,
         onAuthFailure,
       }),
-    [baseUrl, accessToken, refreshAccessToken, onAuthFailure],
+    [baseUrl, refreshAccessToken, onAuthFailure],
   );
 
   return <ApiContext.Provider value={client}>{children}</ApiContext.Provider>;

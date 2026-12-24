@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { useApi } from "@/api/ApiProvider";
 import { useAuth } from "@/auth/AuthContext";
@@ -6,48 +6,27 @@ import type { AdminUser } from "./adminTypes";
 
 export interface UseUsersResult {
   users: AdminUser[];
+  /** True until the first answer; a background refetch keeps the list on screen. */
   loading: boolean;
+  /** Set only when there is no list to show. */
   error: string | null;
 }
 
 export function useUsers(): UseUsersResult {
   const { isAuthenticated } = useAuth();
   const api = useApi();
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    let active = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional loading-flag pattern for manual fetch
-    setLoading(true);
-    setError(null);
-
-    api
-      .get<AdminUser[]>("/api/v1/users")
-      .then((data) => {
-        if (active) {
-          setUsers(data);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError("load_failed");
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, api]);
+  const query = useQuery({
+    queryKey: ["admin", "users", api.baseUrl],
+    queryFn: () => api.get<AdminUser[]>("/api/v1/users"),
+    enabled: isAuthenticated,
+  });
 
   if (!isAuthenticated) {
     return { users: [], loading: false, error: null };
   }
-
-  return { users, loading, error };
+  return {
+    users: query.data ?? [],
+    loading: query.isPending,
+    error: query.isError && query.data === undefined ? "load_failed" : null,
+  };
 }

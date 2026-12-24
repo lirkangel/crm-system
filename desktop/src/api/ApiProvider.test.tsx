@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,6 +112,44 @@ describe("ApiProvider", () => {
     const retryInit = fetchMock.mock.calls[1][1] as RequestInit;
     expect((retryInit.headers as Record<string, string>).Authorization).toBe("Bearer new-access");
     expect(logoutMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the same client across a token refresh, and sends the new token with it", async () => {
+    restoreSessionMock.mockResolvedValue(authedWith("old-access"));
+    refreshMock.mockResolvedValue(authedWith("new-access"));
+    fetchMock.mockImplementation(async (_url, init) =>
+      (init?.headers as Record<string, string>).Authorization === "Bearer new-access"
+        ? jsonResponse(200, { success: true, code: "OK", message: "", data: {} })
+        : jsonResponse(401, { success: false, code: "AUTH", message: "expired" }),
+    );
+    const clients = new Set<unknown>();
+    function ClientProbe() {
+      const api = useApi();
+      useEffect(() => {
+        clients.add(api);
+      }, [api]);
+      return null;
+    }
+    render(
+      <AuthProvider>
+        <ApiProvider>
+          <Probe />
+          <ClientProbe />
+        </ApiProvider>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("token")).toHaveTextContent("old-access"));
+
+    await userEvent.click(screen.getByRole("button", { name: "call" }));
+    await waitFor(() => expect(screen.getByTestId("token")).toHaveTextContent("new-access"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    await userEvent.click(screen.getByRole("button", { name: "call" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    const headers = (fetchMock.mock.calls[2]![1] as RequestInit).headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer new-access");
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+    expect(clients.size).toBe(1);
   });
 
   it("logs out in the shell too when the refresh token is rejected", async () => {
