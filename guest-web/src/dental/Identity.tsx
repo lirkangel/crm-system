@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { failureKey, uploadScan, VisitError } from "@/api/visit";
 import { countries } from "@/lib/countries";
 import { UndecodablePhotoError, toUploadJpeg } from "@/lib/photo";
+import { useMounted } from "@/lib/useMounted";
 import { identityStepValid, localDate, type FormState, type IdentityState } from "./model";
 import { ErrorNote, Field, Nav, inputClass } from "./ui";
 
@@ -26,6 +27,7 @@ export function Identity({
   onFatal: (failure: "invalid" | "closed") => void;
 }) {
   const { t, i18n } = useTranslation();
+  const mounted = useMounted();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useMemo(() => countries(i18n.language), [i18n.language]);
@@ -40,7 +42,11 @@ export function Identity({
     setBusy(true);
     setError(null);
     try {
-      const scan = await uploadScan(await toUploadJpeg(file));
+      const jpeg = await toUploadJpeg(file);
+      // The patient left this step meanwhile: a late scan must not replace what they have typed since.
+      if (!mounted.current) return;
+      const scan = await uploadScan(jpeg);
+      if (!mounted.current) return;
       const s = scan.fields;
       update((f) => ({
         ...f,

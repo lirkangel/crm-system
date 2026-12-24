@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, uploadScan, type ScanResult } from "@/api/checkin";
 import { UndecodablePhotoError, toUploadJpeg } from "@/lib/photo";
+import { useMounted } from "@/lib/useMounted";
 
 export function AdultStep({
   onScanned,
@@ -16,6 +17,7 @@ export function AdultStep({
   onFatal: (key: string) => void;
 }) {
   const { t } = useTranslation();
+  const mounted = useMounted();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +29,11 @@ export function AdultStep({
     setError(null);
     try {
       const jpeg = await toUploadJpeg(file);
-      onScanned(await uploadScan(jpeg));
+      // The guest went back or chose the passport form meanwhile: do not send the photo, and do not pull them off
+      // the screen (and the answers) they are on now.
+      if (!mounted.current) return;
+      const scan = await uploadScan(jpeg);
+      if (mounted.current) onScanned(scan);
     } catch (err) {
       if (err instanceof UndecodablePhotoError) setError("scan.unreadablePhoto");
       else if (err instanceof ApiError) {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import App from "@/App";
@@ -504,6 +504,29 @@ describe("DentalApp", () => {
     await screen.findByText(t("dental.done.title"));
     expect(sentForm().idScanId).toBe("scan-1");
   }, 20_000);
+
+  it("late_scan_does_not_overwrite_what_was_typed_after_going_back", async () => {
+    mockToJpeg.mockResolvedValue(new Blob(["x"], { type: "image/jpeg" }));
+    let answer: (r: Response) => void = () => {};
+    serve({ get: () => ok(summary), scan: () => new Promise<Response>((r) => (answer = r)) });
+    render(<App />);
+    await screen.findByText(summary.maskedName);
+    await click("dental.start");
+    await userEvent.upload(
+      screen.getByLabelText(t("dental.takePhoto")),
+      new File(["x"], "id.jpg", { type: "image/jpeg" }),
+    );
+    await waitFor(() => expect(calls("/id-scans")).toHaveLength(1));
+    await click("dental.back");
+    await click("dental.start");
+    await userEvent.type(screen.getByLabelText(t("field.fullName")), "TRAN THI B");
+
+    await act(async () => {
+      answer(ok({ scanId: "scan-1", fields: { fullName: "NGUYEN VAN A" } }, 201));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(screen.getByLabelText(t("field.fullName"))).toHaveValue("TRAN THI B");
+  });
 
   it("english_switch_translates_the_flow", async () => {
     await openSummary();

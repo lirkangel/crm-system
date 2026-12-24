@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -214,6 +214,51 @@ describe("App", () => {
     expect(body.identity.idScanId).toBe("scan-1");
     expect(body.identity.idType).toBe("CCCD");
     expect(body.consent).toBe(true);
+  });
+
+  it("late_scan_does_not_replace_the_passport_form", async () => {
+    mockToJpeg.mockResolvedValue(new Blob(["jpg"], { type: "image/jpeg" }));
+    let answer: (r: Response) => void = () => {};
+    serve(() => ok(summary));
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("stay.add") }));
+    fetchMock.mockImplementation((url: string) =>
+      String(url).endsWith("/id-scans") ? new Promise<Response>((r) => (answer = r)) : Promise.resolve(ok(summary)),
+    );
+    await userEvent.upload(
+      screen.getByLabelText(i18n.t("adult.takePhoto")),
+      new File(["x"], "p.jpg", { type: "image/jpeg" }),
+    );
+    await waitFor(() => expect(calls("POST", "/id-scans")).toHaveLength(1));
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("adult.noCccd") }));
+    await userEvent.type(screen.getByLabelText(i18n.t("field.idNumber")), "B1234567");
+
+    await act(async () => {
+      answer(ok({ scanId: "scan-1", fields: scanFields }, 201));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(screen.getByLabelText(i18n.t("field.idNumber"))).toHaveValue("B1234567");
+    expect(screen.queryByDisplayValue("NGUYEN VAN A")).not.toBeInTheDocument();
+  });
+
+  it("photo_is_not_sent_after_leaving_the_step", async () => {
+    let converted: (b: Blob) => void = () => {};
+    mockToJpeg.mockReturnValue(new Promise<Blob>((r) => (converted = r)));
+    serve(() => ok(summary));
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: i18n.t("stay.add") }));
+    await userEvent.upload(
+      screen.getByLabelText(i18n.t("adult.takePhoto")),
+      new File(["x"], "p.jpg", { type: "image/jpeg" }),
+    );
+    await waitFor(() => expect(mockToJpeg).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("adult.back") }));
+
+    await act(async () => {
+      converted(new Blob(["jpg"], { type: "image/jpeg" }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(calls("POST", "/id-scans")).toHaveLength(0);
   });
 
   it("vietnamese_by_default_english_toggle", async () => {
