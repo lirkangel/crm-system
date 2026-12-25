@@ -4,12 +4,14 @@ import { useApi } from "@/api/ApiProvider";
 import { ApiError } from "@/api/client";
 import * as hotel from "./api";
 import { hotelKeys } from "./keys";
+import { hasFullYear } from "./today";
 import type {
   AvailabilityQuery,
   CheckInRequest,
   CreateReservationRequest,
   FolioChargeRequest,
   FolioPaymentRequest,
+  FolioView,
   FrontDeskKind,
   GuestRequest,
   RoomRequest,
@@ -36,6 +38,7 @@ export function useFrontDesk(kind: FrontDeskKind, date?: string) {
           return hotel.listInHouse(api);
       }
     },
+    enabled: kind === "in-house" || date === undefined || hasFullYear(date),
   });
 }
 
@@ -44,7 +47,7 @@ export function useReservations(from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: hotelKeys.reservations(from, to),
     queryFn: () => hotel.listReservations(api, from, to),
-    enabled,
+    enabled: enabled && hasFullYear(from) && hasFullYear(to),
   });
 }
 
@@ -134,9 +137,9 @@ export function useRooms(enabled = true) {
 /** Everything a reservation's status change touches. */
 function invalidateReservationState(qc: QueryClient, id: string): Promise<unknown> {
   return Promise.all([
-    qc.invalidateQueries({ queryKey: hotelKeys.reservation(id) }), // also stay guests, folio, guest link
-    qc.invalidateQueries({ queryKey: hotelKeys.stayGuests(id) }),
-    qc.invalidateQueries({ queryKey: hotelKeys.folio(id) }),
+    // Also its stay guests, folio, guest link and online submissions, whose keys start with this one. Naming them
+    // again would cancel and resend the reads this line has just started.
+    qc.invalidateQueries({ queryKey: hotelKeys.reservation(id) }),
     qc.invalidateQueries({ queryKey: hotelKeys.frontDeskAll() }),
     qc.invalidateQueries({ queryKey: hotelKeys.reservationsAll() }),
     qc.invalidateQueries({ queryKey: hotelKeys.availabilityAll() }),
@@ -170,12 +173,11 @@ export function useCreateReservationMutation() {
     mutationFn: (body: CreateReservationRequest) => hotel.createReservation(api, body),
     onSuccess: (created) => {
       qc.setQueryData(hotelKeys.reservation(created.id), created);
-      return Promise.all([
-        qc.invalidateQueries({ queryKey: hotelKeys.frontDeskAll() }),
-        qc.invalidateQueries({ queryKey: hotelKeys.reservationsAll() }),
-        qc.invalidateQueries({ queryKey: hotelKeys.availabilityAll() }),
-        qc.invalidateQueries({ queryKey: hotelKeys.guestsAll() }),
-      ]);
+      // Not awaited: the page moves on to the new reservation, and the room search behind it reloads meanwhile.
+      void qc.invalidateQueries({ queryKey: hotelKeys.frontDeskAll() });
+      void qc.invalidateQueries({ queryKey: hotelKeys.reservationsAll() });
+      void qc.invalidateQueries({ queryKey: hotelKeys.availabilityAll() });
+      void qc.invalidateQueries({ queryKey: hotelKeys.guestsAll() });
     },
   });
 }
@@ -280,12 +282,13 @@ export function useRevokeGuestLinkMutation() {
   });
 }
 
-/** A folio write refreshes the folio and the reservation (the balance gates check-out). */
-function invalidateFolio(qc: QueryClient, id: string): Promise<unknown> {
-  return Promise.all([
-    qc.invalidateQueries({ queryKey: hotelKeys.folio(id) }),
-    qc.invalidateQueries({ queryKey: hotelKeys.reservation(id), exact: true }),
-  ]);
+/**
+ * Every folio write answers with the whole folio after the change, so it is shown as it is instead of being read
+ * again (the reservation itself does not change). A read already on its way is dropped: it may predate the write.
+ */
+async function showFolio(qc: QueryClient, id: string, folio: FolioView): Promise<void> {
+  await qc.cancelQueries({ queryKey: hotelKeys.folio(id) });
+  qc.setQueryData(hotelKeys.folio(id), folio);
 }
 
 export function useAddChargeMutation() {
@@ -294,7 +297,7 @@ export function useAddChargeMutation() {
   return useMutation({
     mutationFn: ({ reservationId, body }: ReservationVars & { body: FolioChargeRequest }) =>
       hotel.addCharge(api, reservationId, body),
-    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+    onSuccess: (folio, { reservationId }) => showFolio(qc, reservationId, folio),
   });
 }
 
@@ -308,7 +311,7 @@ export function useVoidChargeMutation() {
       body,
     }: ReservationVars & { chargeId: string; body: VoidRequest }) =>
       hotel.voidCharge(api, reservationId, chargeId, body),
-    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+    onSuccess: (folio, { reservationId }) => showFolio(qc, reservationId, folio),
   });
 }
 
@@ -318,7 +321,7 @@ export function useAddPaymentMutation() {
   return useMutation({
     mutationFn: ({ reservationId, body }: ReservationVars & { body: FolioPaymentRequest }) =>
       hotel.addPayment(api, reservationId, body),
-    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+    onSuccess: (folio, { reservationId }) => showFolio(qc, reservationId, folio),
   });
 }
 
@@ -332,7 +335,7 @@ export function useVoidPaymentMutation() {
       body,
     }: ReservationVars & { paymentId: string; body: VoidRequest }) =>
       hotel.voidPayment(api, reservationId, paymentId, body),
-    onSuccess: (_data, { reservationId }) => invalidateFolio(qc, reservationId),
+    onSuccess: (folio, { reservationId }) => showFolio(qc, reservationId, folio),
   });
 }
 

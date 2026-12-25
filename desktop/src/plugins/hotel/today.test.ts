@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hotelBusinessDate, hotelBusinessToday, hotelToday } from "./today";
+import { hasFullYear, hotelBusinessDate, hotelBusinessToday, hotelToday } from "./today";
 
 describe("hotel dates", () => {
   it("calendar today is the Ho Chi Minh date", () => {
@@ -17,6 +17,11 @@ describe("hotel dates", () => {
     expect(hotelBusinessToday(new Date("2026-11-29T23:00:00Z"))).toBe("2026-11-30");
     // 23:30 HCM on the 30th: still the 30th.
     expect(hotelBusinessToday(new Date("2026-11-30T16:30:00Z"))).toBe("2026-11-30");
+  });
+
+  it("a half-typed year is not a full year", () => {
+    for (const date of ["", "0002-12-05", "0020-12-05", "0202-12-05", "20261-12-05"]) expect(hasFullYear(date)).toBe(false);
+    for (const date of ["1999-01-01", "2026-12-05", "2100-01-01"]) expect(hasFullYear(date)).toBe(true);
   });
 
   it("business date of a check-in instant", () => {

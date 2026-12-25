@@ -6,7 +6,7 @@ import { ReservationTable } from "../components/ReservationRows";
 import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
 import { failedWithoutData } from "../queryState";
 import { useReservations } from "../hooks";
-import { addDays, hotelBusinessToday } from "../today";
+import { addDays, hasFullYear, hotelBusinessToday } from "../today";
 
 const DEFAULT_RANGE_DAYS = 30;
 
@@ -15,8 +15,8 @@ export function ReservationsPage() {
   // Starts from the desk's business date (06:00 cutoff), like the front desk.
   const [from, setFrom] = useState(() => hotelBusinessToday());
   const [to, setTo] = useState(() => addDays(hotelBusinessToday(), DEFAULT_RANGE_DAYS));
-  // The API needs both dates; wait until both are filled in and ordered.
-  const valid = !!from && !!to && from <= to;
+  // The API needs both dates; wait until both are filled in (no half-typed year) and ordered.
+  const valid = hasFullYear(from) && hasFullYear(to) && from <= to;
   const q = useReservations(from, to, valid);
 
   return (

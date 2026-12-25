@@ -15,19 +15,26 @@ vi.mock("./api", () => ({
   confirmBookingRequest: vi.fn(),
   applyPrevisit: vi.fn(),
   rescheduleAppointment: vi.fn(),
+  bookAppointment: vi.fn(),
+  searchPatients: vi.fn(),
+  getVisitLink: vi.fn(),
 }));
 
 import * as dental from "./api";
 import {
+  useAppointment,
   useApplyPrevisit,
+  useBookAppointment,
   useBookingRequest,
   useBookingRequests,
   useConfirmBookingRequest,
   useCreateVisitLink,
   useDentalDay,
   useMarkArrived,
+  usePatientSearch,
   usePrevisit,
   useRescheduleAppointment,
+  useVisitLink,
 } from "./hooks";
 import { dentalKeys } from "./keys";
 
@@ -162,6 +169,94 @@ describe("dental hooks", () => {
 
     expect(dental.applyPrevisit).toHaveBeenCalledWith({ marker: "api" }, "a1", 2, 9);
     expect(invalidatedKeys(spy)).toContainEqual(dentalKeys.previsit("a1"));
+  });
+
+  // Every read of the form is written to the server's audit log (PREVISIT_VIEW): one view must stay one row.
+  it("apply reads the form again once, not twice", async () => {
+    vi.mocked(dental.getPrevisit).mockResolvedValue({ appointmentId: "a1" } as never);
+    vi.mocked(dental.getAppointment).mockResolvedValue({ id: "a1" } as never);
+    vi.mocked(dental.applyPrevisit).mockResolvedValue({ id: "p1" } as never);
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({ apply: useApplyPrevisit(), form: usePrevisit("a1"), appointment: useAppointment("a1") }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.form.isSuccess && result.current.appointment.isSuccess).toBe(true));
+
+    await act(() =>
+      result.current.apply.mutateAsync({ appointmentId: "a1", formVersion: 2, patientVersion: 9 }),
+    );
+
+    expect(dental.getPrevisit).toHaveBeenCalledTimes(2); // the first view, and the one after Apply
+    expect(dental.getAppointment).toHaveBeenCalledTimes(2);
+  });
+
+  it("a change of the appointment reloads it and its link but does not read the health form again", async () => {
+    vi.mocked(dental.getPrevisit).mockResolvedValue({ appointmentId: "a1" } as never);
+    vi.mocked(dental.getAppointment).mockResolvedValue({ id: "a1" } as never);
+    vi.mocked(dental.getVisitLink).mockResolvedValue({ exists: true } as never);
+    vi.mocked(dental.markArrived).mockResolvedValue({ id: "a1" } as never);
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({ arrive: useMarkArrived(), reads: [usePrevisit("a1"), useAppointment("a1"), useVisitLink("a1")] }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.reads.every((q) => q.isSuccess)).toBe(true));
+
+    await act(() => result.current.arrive.mutateAsync({ appointmentId: "a1" }));
+
+    expect(dental.getAppointment).toHaveBeenCalledTimes(2);
+    expect(dental.getVisitLink).toHaveBeenCalledTimes(2);
+    expect(dental.getPrevisit).toHaveBeenCalledTimes(1);
+  });
+
+  // Reading a request decrypts and audits the patient's note (BOOKING_NOTE_VIEW).
+  it("confirm hands over the appointment and does not read the request it is leaving", async () => {
+    vi.mocked(dental.getBookingRequest).mockResolvedValue({ note: "x" } as never);
+    vi.mocked(dental.confirmBookingRequest).mockResolvedValue({ id: "a9" } as never);
+    const { qc, wrapper } = setup();
+    const { result } = renderHook(() => ({ confirm: useConfirmBookingRequest(), request: useBookingRequest("b1") }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.request.isSuccess).toBe(true));
+
+    await act(() => result.current.confirm.mutateAsync({ requestId: "b1", version: 4, body: {} }));
+
+    expect(dental.getBookingRequest).toHaveBeenCalledTimes(1);
+    expect(qc.getQueryState(dentalKeys.bookingRequest("b1"))?.isInvalidated).toBe(true);
+    expect(qc.getQueryData(dentalKeys.appointment("a9"))).toEqual({ id: "a9" });
+  });
+
+  it("booking does not repeat the patient search it was made from", async () => {
+    vi.mocked(dental.searchPatients).mockResolvedValue([]);
+    vi.mocked(dental.bookAppointment).mockResolvedValue({ id: "a9" } as never);
+    const { qc, wrapper } = setup();
+    const { result } = renderHook(() => ({ book: useBookAppointment(), found: usePatientSearch({ q: "An" }) }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.found.isSuccess).toBe(true));
+
+    await act(() => result.current.book.mutateAsync({} as never));
+
+    expect(dental.searchPatients).toHaveBeenCalledTimes(1);
+    expect(qc.getQueryState(dentalKeys.patients({ q: "An" }))?.isInvalidated).toBe(true);
+  });
+
+  it("a year still being typed is not sent to the server", async () => {
+    vi.mocked(dental.listDay).mockResolvedValue([]);
+    vi.mocked(dental.listBookingRequests).mockResolvedValue([]);
+    const { wrapper } = setup();
+    const { rerender } = renderHook(
+      ({ date }) => [useDentalDay(date), useBookingRequests({ status: "PENDING", from: date })],
+      { wrapper, initialProps: { date: "0002-12-05" } },
+    );
+    rerender({ date: "0202-12-05" });
+    expect(dental.listDay).not.toHaveBeenCalled();
+    expect(dental.listBookingRequests).not.toHaveBeenCalled();
+
+    rerender({ date: "2026-12-05" });
+    await waitFor(() => expect(dental.listDay).toHaveBeenCalledTimes(1));
+    expect(dental.listBookingRequests).toHaveBeenCalledTimes(1);
   });
 
   it("a created visit link goes to the caller and is not written to the cache", async () => {

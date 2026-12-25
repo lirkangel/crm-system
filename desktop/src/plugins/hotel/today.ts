@@ -57,6 +57,14 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * False while a year is still being typed: a date box reports 0002-12-05, 0020-12-05 and 0202-12-05 on the way to
+ * 2026-12-05, and each of them is a valid date. Reads by date wait for a real year.
+ */
+export function hasFullYear(date: string): boolean {
+  return /^(19|20|21)\d{2}-/.test(date);
+}
+
 /** yyyy-MM-dd to dd/MM/yyyy for display. */
 export function displayDate(date: string): string {
   const [y, m, d] = date.split("-");

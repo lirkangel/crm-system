@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { useApi } from "@/api/ApiProvider";
+import { hasFullYear } from "@/plugins/hotel/today";
 import * as dental from "./api";
 import { dentalKeys } from "./keys";
 import type {
@@ -23,6 +24,7 @@ export function useDentalDay(date: string) {
   return useQuery({
     queryKey: dentalKeys.day(date),
     queryFn: () => dental.listDay(api, date),
+    enabled: hasFullYear(date),
   });
 }
 
@@ -73,7 +75,7 @@ export function useBookingRequests(filter: BookingRequestFilter = {}, enabled = 
   return useQuery({
     queryKey: dentalKeys.bookingRequests(filter),
     queryFn: () => dental.listBookingRequests(api, filter),
-    enabled,
+    enabled: enabled && (!filter.from || hasFullYear(filter.from)) && (!filter.to || hasFullYear(filter.to)),
     gcTime: 0,
     retry: false,
   });
@@ -92,11 +94,15 @@ export function useBookingRequest(id: string | undefined, enabled = true) {
 
 // Mutations. Each invalidates what its write can change.
 
-/** Everything an appointment's change touches: its day lists and the appointment itself. */
+/**
+ * Everything an appointment's change touches: its day lists, the appointment itself and its visit link. Not the
+ * pre-visit form: it does not depend on the appointment's time or status, and the server audits every read of it.
+ */
 function invalidateAppointmentState(qc: QueryClient, id: string): Promise<unknown> {
   return Promise.all([
     qc.invalidateQueries({ queryKey: dentalKeys.dayAll() }),
-    qc.invalidateQueries({ queryKey: dentalKeys.appointment(id) }), // also its visit link and form
+    qc.invalidateQueries({ queryKey: dentalKeys.appointment(id), exact: true }),
+    qc.invalidateQueries({ queryKey: dentalKeys.visitLink(id) }),
   ]);
 }
 
@@ -115,7 +121,8 @@ export function useBookAppointment() {
       qc.setQueryData(dentalKeys.appointment(created.id), created);
       return Promise.all([
         qc.invalidateQueries({ queryKey: dentalKeys.dayAll() }),
-        qc.invalidateQueries({ queryKey: dentalKeys.patientsAll() }),
+        // Marked stale only: the search on screen belongs to the page being left.
+        qc.invalidateQueries({ queryKey: dentalKeys.patientsAll(), refetchType: "none" }),
       ]);
     },
   });
@@ -265,12 +272,17 @@ export function useConfirmBookingRequest() {
     gcTime: 0,
     mutationFn: ({ requestId, version, body }: BookingRequestVars & { body: ConfirmRequest }) =>
       dental.confirmBookingRequest(api, requestId, body, version),
-    onSuccess: (_data, { requestId }) =>
-      Promise.all([
-        invalidateBookingRequestState(qc, requestId),
+    onSuccess: (appointment, { requestId }) => {
+      // The desk goes on to the appointment, so it opens from this answer. The request being left is only marked
+      // stale: the server audits every read of the patient's note.
+      qc.setQueryData(dentalKeys.appointment(appointment.id), appointment);
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: dentalKeys.bookingRequestsAll() }),
+        qc.invalidateQueries({ queryKey: dentalKeys.bookingRequest(requestId), refetchType: "none" }),
         qc.invalidateQueries({ queryKey: dentalKeys.dayAll() }),
         qc.invalidateQueries({ queryKey: dentalKeys.patientsAll() }),
-      ]),
+      ]);
+    },
   });
 }
 
