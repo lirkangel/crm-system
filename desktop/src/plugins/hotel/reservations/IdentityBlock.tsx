@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 
 import { ApiError } from "@/api/client";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { ErrorNotice } from "../ErrorNotice";
 import { useUploadIdScanMutation } from "../hooks";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import type { PreArrivalGuestView } from "../types";
 import {
   emptyIdentity,
@@ -34,8 +34,7 @@ interface FieldsProps {
 export function IdentityFields({ idPrefix, form, onChange, errors }: FieldsProps) {
   const { t } = useTranslation();
   const text = (name: Exclude<IdentityField, "idType">, label: string, type = "text") => (
-    <div className="grid gap-1">
-      <Label htmlFor={`${idPrefix}-${name}`}>{label}</Label>
+    <FormField id={`${idPrefix}-${name}`} label={label} error={errors[name]}>
       <Input
         id={`${idPrefix}-${name}`}
         type={type}
@@ -43,13 +42,11 @@ export function IdentityFields({ idPrefix, form, onChange, errors }: FieldsProps
         aria-invalid={!!errors[name]}
         onChange={(e) => onChange(name, e.target.value)}
       />
-      {errors[name] && <p className="text-destructive text-xs">{errors[name]}</p>}
-    </div>
+    </FormField>
   );
   return (
     <>
-      <div className="grid gap-1">
-        <Label htmlFor={`${idPrefix}-idType`}>{t("hotel.detail.idType")}</Label>
+      <FormField id={`${idPrefix}-idType`} label={t("hotel.detail.idType")}>
         <Select
           id={`${idPrefix}-idType`}
           value={form.idType}
@@ -61,7 +58,7 @@ export function IdentityFields({ idPrefix, form, onChange, errors }: FieldsProps
             </option>
           ))}
         </Select>
-      </div>
+      </FormField>
       {text("idNumber", t("hotel.detail.idNumber"))}
       {text("fullName", t("hotel.detail.fullName"))}
       {text("dateOfBirth", t("hotel.detail.dateOfBirth"), "date")}
@@ -149,8 +146,7 @@ export function IdentityBlock({
         </div>
       )}
       {submissions.length > 0 && (
-        <div className="grid gap-1">
-          <Label htmlFor={`${prefix}-submission`}>{t("hotel.checkIn.fromSubmission")}</Label>
+        <FormField id={`${prefix}-submission`} label={t("hotel.checkIn.fromSubmission")}>
           <Select
             id={`${prefix}-submission`}
             value={value.submissionId ?? ""}
@@ -171,10 +167,9 @@ export function IdentityBlock({
               </option>
             ))}
           </Select>
-        </div>
+        </FormField>
       )}
-      <div className="grid gap-1">
-        <Label htmlFor={`${prefix}-scan`}>{t("hotel.checkIn.scan")}</Label>
+      <FormField id={`${prefix}-scan`} label={t("hotel.checkIn.scan")}>
         <Input
           id={`${prefix}-scan`}
           type="file"
@@ -205,7 +200,7 @@ export function IdentityBlock({
             </Button>
           </div>
         )}
-      </div>
+      </FormField>
       {uploadError != null && <ErrorNotice error={uploadError} />}
       <IdentityFields
         idPrefix={prefix}

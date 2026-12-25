@@ -2,15 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ConfirmDialogContent } from "@/components/ConfirmDialogContent";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { ErrorNotice } from "../ErrorNotice";
 import { useUndoCheckInMutation, useReloadOnStaleStatus } from "../hooks";
 import type { ReservationView } from "../types";
@@ -52,20 +46,18 @@ function UndoBody({ reservation, onOpenChange }: Omit<Props, "open">) {
   };
 
   return (
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>{t("hotel.checkIn.undoTitle")}</DialogTitle>
-        <DialogDescription>{t("hotel.checkIn.undoBody", { code: reservation.code })}</DialogDescription>
-      </DialogHeader>
-      {error != null && <ErrorNotice error={error} />}
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-          {t("hotel.checkIn.undoKeep")}
-        </Button>
+    <ConfirmDialogContent
+      title={t("hotel.checkIn.undoTitle")}
+      body={t("hotel.checkIn.undoBody", { code: reservation.code })}
+      keepLabel={t("hotel.checkIn.undoKeep")}
+      onKeep={() => onOpenChange(false)}
+      action={
         <Button type="button" variant="destructive" disabled={undo.isPending} onClick={() => void confirm()}>
           {t("hotel.checkIn.undo")}
         </Button>
-      </DialogFooter>
-    </DialogContent>
+      }
+    >
+      {error != null && <ErrorNotice error={error} />}
+    </ConfirmDialogContent>
   );
 }

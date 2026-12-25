@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { PatientFormErrors, PatientFormValue } from "./patientFormModel";
 
@@ -21,11 +21,9 @@ export function PatientForm({ value, onChange, errors = {}, idPrefix = "patient"
   const { t } = useTranslation();
   const set = (name: keyof PatientFormValue, v: string) => onChange({ ...value, [name]: v });
   const wrap = (name: keyof PatientFormValue, label: string, control: React.ReactNode) => (
-    <div className="grid gap-1">
-      <Label htmlFor={`${idPrefix}-${name}`}>{label}</Label>
+    <FormField id={`${idPrefix}-${name}`} label={label} error={errors[name]}>
       {control}
-      {errors[name] && <p className="text-destructive text-xs">{errors[name]}</p>}
-    </div>
+    </FormField>
   );
   const input = (name: keyof PatientFormValue, label: string, type = "text", extra: object = {}) =>
     wrap(

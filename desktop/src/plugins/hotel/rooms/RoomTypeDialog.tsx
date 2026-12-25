@@ -13,8 +13,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { MoneyInput } from "@/components/MoneyInput";
+import { FormField } from "@/components/ui/form-field";
 import { ErrorNotice } from "../ErrorNotice";
 import { useCreateRoomTypeMutation, useUpdateRoomTypeMutation } from "../hooks";
 import type { RoomTypeRequest, RoomTypeView } from "../types";
@@ -118,32 +118,21 @@ function RoomTypeForm({ roomType, onOpenChange, onReload }: Props) {
             }
           />
         )}
-        <div className="grid gap-1">
-          <Label htmlFor="rt-code">{t("hotel.rooms.code")}</Label>
+        <FormField id="rt-code" label={t("hotel.rooms.code")} error={fieldError("code")}>
           <Input id="rt-code" value={code} onChange={(e) => setCode(e.target.value)} aria-invalid={!!fieldError("code")} />
-          {fieldError("code") && <p className="text-destructive text-xs">{fieldError("code")}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="rt-name-vi">{t("hotel.rooms.nameVi")}</Label>
+        </FormField>
+        <FormField id="rt-name-vi" label={t("hotel.rooms.nameVi")} error={fieldError("nameVi")}>
           <Input id="rt-name-vi" value={nameVi} onChange={(e) => setNameVi(e.target.value)} aria-invalid={!!fieldError("nameVi")} />
-          {fieldError("nameVi") && <p className="text-destructive text-xs">{fieldError("nameVi")}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="rt-name-en">{t("hotel.rooms.nameEn")}</Label>
+        </FormField>
+        <FormField id="rt-name-en" label={t("hotel.rooms.nameEn")}>
           <Input id="rt-name-en" value={nameEn} onChange={(e) => setNameEn(e.target.value)} />
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="rt-max">{t("hotel.rooms.capacity")}</Label>
+        </FormField>
+        <FormField id="rt-max" label={t("hotel.rooms.capacity")} error={fieldError("maxGuests")}>
           <Input id="rt-max" inputMode="numeric" value={maxGuests} onChange={(e) => setMaxGuests(e.target.value)} aria-invalid={!!fieldError("maxGuests")} />
-          {fieldError("maxGuests") && <p className="text-destructive text-xs">{fieldError("maxGuests")}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="rt-rate">{t("hotel.rooms.nightlyRate")}</Label>
+        </FormField>
+        <FormField id="rt-rate" label={t("hotel.rooms.nightlyRate")} error={fieldError("nightlyRateGrossVnd")}>
           <MoneyInput id="rt-rate" value={rate} onChange={setRate} aria-invalid={!!fieldError("nightlyRateGrossVnd")} />
-          {fieldError("nightlyRateGrossVnd") && (
-            <p className="text-destructive text-xs">{fieldError("nightlyRateGrossVnd")}</p>
-          )}
-        </div>
+        </FormField>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
           {t("hotel.rooms.active")}

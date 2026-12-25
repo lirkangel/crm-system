@@ -4,18 +4,11 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { ApiError } from "@/api/client";
-
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { ConfirmDialogContent } from "@/components/ConfirmDialogContent";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { formatVnd } from "@/lib/format/currency";
 import { ErrorNotice } from "../ErrorNotice";
 import { hotelKeys } from "../keys";
@@ -41,6 +34,8 @@ export function CheckOutControls({ reservation }: { reservation: ReservationView
   const canReadFolio = hasPermission(currentUser, "hotel.folio.read");
   const checkedIn = reservation.status === "CHECKED_IN";
   const folio = useFolio(reservation.id, checkedIn && canCheckOut && canReadFolio);
+  // Which dialog, not just "open": a check-out turns the reservation to CHECKED_OUT before its dialog closes, and that
+  // must not open the undo dialog.
   const [action, setAction] = useState<"checkout" | "undo" | null>(null);
 
   if (!canCheckOut) return null;
@@ -52,7 +47,7 @@ export function CheckOutControls({ reservation }: { reservation: ReservationView
         <Button type="button" variant="outline" onClick={() => setAction("undo")}>
           {t("hotel.checkout.undo")}
         </Button>
-        {action === "undo" && <ConfirmDialog reservation={reservation} kind="undo" onClose={() => setAction(null)} />}
+        {action === "undo" && <UndoCheckOutDialog reservation={reservation} onClose={() => setAction(null)} />}
       </>
     );
   }
@@ -77,39 +72,32 @@ export function CheckOutControls({ reservation }: { reservation: ReservationView
       <Button type="button" onClick={() => setAction("checkout")}>
         {t("hotel.checkout.open")}
       </Button>
-      {action === "checkout" && (
-        <ConfirmDialog reservation={reservation} kind="checkout" onClose={() => setAction(null)} />
-      )}
+      {action === "checkout" && <CheckOutDialog reservation={reservation} onClose={() => setAction(null)} />}
     </>
   );
 }
 
-function ConfirmDialog({
-  reservation,
-  kind,
-  onClose,
-}: {
+interface DialogProps {
   reservation: ReservationView;
-  kind: "checkout" | "undo";
   onClose: () => void;
-}) {
+}
+
+/** Confirms, then checks the reservation out. Mount it only while open. */
+function CheckOutDialog({ reservation, onClose }: DialogProps) {
   const { t } = useTranslation();
   const checkOut = useCheckOutMutation();
-  const undo = useUndoCheckOutMutation();
   const qc = useQueryClient();
   const reloadOnStaleStatus = useReloadOnStaleStatus();
   const [error, setError] = useState<unknown>(null);
   const busy = useRef(false);
-  const pending = checkOut.isPending || undo.isPending;
-  const undoing = kind === "undo";
 
   const confirm = async () => {
     if (busy.current) return;
     busy.current = true;
     setError(null);
     try {
-      await (undoing ? undo : checkOut).mutateAsync({ reservationId: reservation.id });
-      toast.success(t(undoing ? "hotel.checkout.undone" : "hotel.checkout.done"));
+      await checkOut.mutateAsync({ reservationId: reservation.id });
+      toast.success(t("hotel.checkout.done"));
       onClose();
     } catch (err) {
       setError(err);
@@ -125,30 +113,73 @@ function ConfirmDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t(undoing ? "hotel.checkout.undoTitle" : "hotel.checkout.title")}</DialogTitle>
-          <DialogDescription>
-            {t(undoing ? "hotel.checkout.undoBody" : "hotel.checkout.body", { code: reservation.code })}
-          </DialogDescription>
-        </DialogHeader>
-        {error != null &&
-          (undoing && error instanceof ApiError && error.code === "HOTEL_INVALID_STATE" ? (
-            <p role="alert" className="text-destructive rounded-md border p-3 text-sm">
-              {t("hotel.checkout.undoWindow")}
-            </p>
-          ) : (
-            <ErrorNotice error={error} />
-          ))}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t(undoing ? "hotel.checkout.undoKeep" : "hotel.checkout.keep")}
+      <ConfirmDialogContent
+        title={t("hotel.checkout.title")}
+        body={t("hotel.checkout.body", { code: reservation.code })}
+        keepLabel={t("hotel.checkout.keep")}
+        onKeep={onClose}
+        action={
+          <Button type="button" disabled={checkOut.isPending} onClick={() => void confirm()}>
+            {t("hotel.checkout.confirm")}
           </Button>
-          <Button type="button" variant={undoing ? "destructive" : "default"} disabled={pending} onClick={() => void confirm()}>
-            {t(undoing ? "hotel.checkout.undo" : "hotel.checkout.confirm")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+        }
+      >
+        {error != null && <ErrorNotice error={error} />}
+      </ConfirmDialogContent>
     </Dialog>
+  );
+}
+
+/** Confirms, then takes back a check-out. Mount it only while open. */
+function UndoCheckOutDialog({ reservation, onClose }: DialogProps) {
+  const { t } = useTranslation();
+  const undo = useUndoCheckOutMutation();
+  const reloadOnStaleStatus = useReloadOnStaleStatus();
+  const [error, setError] = useState<unknown>(null);
+  const busy = useRef(false);
+
+  const confirm = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setError(null);
+    try {
+      await undo.mutateAsync({ reservationId: reservation.id });
+      toast.success(t("hotel.checkout.undone"));
+      onClose();
+    } catch (err) {
+      setError(err);
+      reloadOnStaleStatus(reservation.id, err);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <ConfirmDialogContent
+        title={t("hotel.checkout.undoTitle")}
+        body={t("hotel.checkout.undoBody", { code: reservation.code })}
+        keepLabel={t("hotel.checkout.undoKeep")}
+        onKeep={onClose}
+        action={
+          <Button type="button" variant="destructive" disabled={undo.isPending} onClick={() => void confirm()}>
+            {t("hotel.checkout.undo")}
+          </Button>
+        }
+      >
+        {error != null && <UndoError error={error} />}
+      </ConfirmDialogContent>
+    </Dialog>
+  );
+}
+
+/** The server's refusal of a late undo carries an English message, so that one gets its own text. */
+function UndoError({ error }: { error: unknown }) {
+  const { t } = useTranslation();
+  if (!(error instanceof ApiError && error.code === "HOTEL_INVALID_STATE")) return <ErrorNotice error={error} />;
+  return (
+    <p role="alert" className="text-destructive rounded-md border p-3 text-sm">
+      {t("hotel.checkout.undoWindow")}
+    </p>
   );
 }

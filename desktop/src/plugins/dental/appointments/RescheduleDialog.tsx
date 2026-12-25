@@ -12,8 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ErrorNotice } from "@/plugins/hotel/ErrorNotice";
 import { clinicDate, clinicTimeOfDay, toClinicDateTime } from "../clinicTime";
 import { useRescheduleAppointment } from "../hooks";
@@ -90,18 +90,13 @@ function RescheduleBody({ appointment, onOpenChange }: Omit<Props, "open">) {
         <DialogDescription>{t("dental.newAppointment.clinicTimeHint")}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-wrap items-start gap-4">
-        <div className="grid gap-1">
-          <Label htmlFor="rs-date">{t("dental.newAppointment.date")}</Label>
+        <FormField id="rs-date" label={t("dental.newAppointment.date")} error={errors.date}>
           <Input id="rs-date" type="date" value={date} aria-invalid={!!errors.date} onChange={(e) => setDate(e.target.value)} className="w-44" />
-          {errors.date && <p className="text-destructive text-xs">{errors.date}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="rs-time">{t("dental.newAppointment.time")}</Label>
+        </FormField>
+        <FormField id="rs-time" label={t("dental.newAppointment.time")} error={errors.time}>
           <Input id="rs-time" type="time" value={time} aria-invalid={!!errors.time} onChange={(e) => setTime(e.target.value)} className="w-32" />
-          {errors.time && <p className="text-destructive text-xs">{errors.time}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="rs-duration">{t("dental.newAppointment.duration")}</Label>
+        </FormField>
+        <FormField id="rs-duration" label={t("dental.newAppointment.duration")} error={errors.duration}>
           <Input
             id="rs-duration"
             type="number"
@@ -112,19 +107,16 @@ function RescheduleBody({ appointment, onOpenChange }: Omit<Props, "open">) {
             onChange={(e) => setDuration(e.target.value)}
             className="w-28"
           />
-          {errors.duration && <p className="text-destructive text-xs">{errors.duration}</p>}
-        </div>
+        </FormField>
       </div>
-      <div className="grid gap-1">
-        <Label htmlFor="rs-dentist">{t("dental.appointments.dentist")}</Label>
+      <FormField id="rs-dentist" label={t("dental.appointments.dentist")} error={errors.dentist}>
         <Input
           id="rs-dentist"
           value={dentist}
           aria-invalid={!!errors.dentist}
           onChange={(e) => setDentist(e.target.value)}
         />
-        {errors.dentist && <p className="text-destructive text-xs">{errors.dentist}</p>}
-      </div>
+      </FormField>
       {error != null && (
         <ErrorNotice error={error} onReload={isVersionConflict(error) ? () => onOpenChange(false) : undefined} />
       )}

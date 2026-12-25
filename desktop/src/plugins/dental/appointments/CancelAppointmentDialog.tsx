@@ -2,15 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ConfirmDialogContent } from "@/components/ConfirmDialogContent";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { ErrorNotice } from "@/plugins/hotel/ErrorNotice";
 import { displayDate } from "@/plugins/hotel/today";
 import { clinicDate, clinicTimeOfDay } from "../clinicTime";
@@ -52,26 +46,22 @@ function CancelBody({ appointment, onOpenChange }: Omit<Props, "open">) {
   };
 
   return (
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>{t("dental.appointment.cancelTitle")}</DialogTitle>
-        <DialogDescription>
-          {t("dental.appointment.cancelBody", {
-            name: appointment.patientName,
-            date: displayDate(clinicDate(appointment.startsAt)),
-            time: clinicTimeOfDay(appointment.startsAt),
-          })}
-        </DialogDescription>
-      </DialogHeader>
-      {error != null && <ErrorNotice error={error} />}
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-          {t("dental.appointment.cancelKeep")}
-        </Button>
+    <ConfirmDialogContent
+      title={t("dental.appointment.cancelTitle")}
+      body={t("dental.appointment.cancelBody", {
+        name: appointment.patientName,
+        date: displayDate(clinicDate(appointment.startsAt)),
+        time: clinicTimeOfDay(appointment.startsAt),
+      })}
+      keepLabel={t("dental.appointment.cancelKeep")}
+      onKeep={() => onOpenChange(false)}
+      action={
         <Button type="button" variant="destructive" disabled={cancel.isPending} onClick={() => void confirm()}>
           {t("dental.appointment.cancelConfirm")}
         </Button>
-      </DialogFooter>
-    </DialogContent>
+      }
+    >
+      {error != null && <ErrorNotice error={error} />}
+    </ConfirmDialogContent>
   );
 }

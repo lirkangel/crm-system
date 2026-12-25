@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { describeError, isVersionConflict } from "@/api/errors";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,8 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -71,12 +72,10 @@ export function PatientsPage() {
         {canWrite && <Button onClick={() => setCreating(true)}>{t("dental.patients.add")}</Button>}
       </div>
       <form onSubmit={search} className="flex flex-wrap items-end gap-3" role="search">
-        <div className="grid gap-1">
-          <Label htmlFor="patient-search-name">{t("dental.patients.searchName")}</Label>
+        <FormField id="patient-search-name" label={t("dental.patients.searchName")}>
           <Input id="patient-search-name" value={name} onChange={(e) => setName(e.target.value)} className="w-64" />
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="patient-search-phone">{t("dental.patients.searchPhone")}</Label>
+        </FormField>
+        <FormField id="patient-search-phone" label={t("dental.patients.searchPhone")}>
           <Input
             id="patient-search-phone"
             type="tel"
@@ -84,7 +83,7 @@ export function PatientsPage() {
             onChange={(e) => setPhone(e.target.value)}
             className="w-48"
           />
-        </div>
+        </FormField>
         <Button type="submit" disabled={!canSearch}>
           {t("dental.patients.search")}
         </Button>
@@ -97,7 +96,7 @@ export function PatientsPage() {
           {failedWithoutData(patients) ? (
             <ErrorNotice error={patients.error} onReload={() => void patients.refetch()} />
           ) : patients.isLoading ? (
-            <div role="status" className="text-muted-foreground text-sm">{t("common.loading")}</div>
+            <LoadingNotice />
           ) : rows.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("dental.patients.empty")}</p>
           ) : (

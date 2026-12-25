@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { ErrorNotice } from "@/plugins/hotel/ErrorNotice";
 import { useDeclineBookingRequest } from "../hooks";
@@ -77,8 +77,7 @@ function DeclineBody({ request, onOpenChange }: Omit<Props, "open">) {
         <DialogTitle>{t("dental.requests.decline.title")}</DialogTitle>
         <DialogDescription>{t("dental.requests.decline.body")}</DialogDescription>
       </DialogHeader>
-      <div className="grid gap-1">
-        <Label htmlFor="decline-reason">{t("dental.requests.decline.reason")}</Label>
+      <FormField id="decline-reason" label={t("dental.requests.decline.reason")} error={reasonError}>
         <Textarea
           id="decline-reason"
           value={reason}
@@ -86,8 +85,7 @@ function DeclineBody({ request, onOpenChange }: Omit<Props, "open">) {
           disabled={decline.isPending}
           onChange={(e) => setReason(e.target.value)}
         />
-        {reasonError && <p className="text-destructive text-xs">{reasonError}</p>}
-      </div>
+      </FormField>
       {error != null && (
         <ErrorNotice error={error} onReload={isVersionConflict(error) ? () => onOpenChange(false) : undefined} />
       )}

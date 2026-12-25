@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTimeVn } from "@/lib/format/date";
@@ -42,9 +43,7 @@ export function FolioSection({ reservationId }: { reservationId: string }) {
   const f = folio.data;
   if (!f) {
     return (
-      <div role="status" className="text-muted-foreground text-sm">
-        {t("common.loading")}
-      </div>
+      <LoadingNotice />
     );
   }
 

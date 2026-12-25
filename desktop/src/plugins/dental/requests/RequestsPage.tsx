@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -75,9 +76,7 @@ export function RequestsPage() {
       {failedWithoutData(requests) ? (
         <ErrorNotice error={requests.error} onReload={() => void requests.refetch()} />
       ) : requests.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (
         <div className="grid gap-2">
           <StaleDataNotice query={requests} />

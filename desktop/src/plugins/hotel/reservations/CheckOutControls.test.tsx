@@ -68,13 +68,15 @@ function user(permissions: string[]) {
 
 function renderControls(r: ReservationView = RES) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const ui = (reservation: ReservationView) => (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={qc}>
-        <CheckOutControls reservation={r} />
+        <CheckOutControls reservation={reservation} />
       </QueryClientProvider>
-    </I18nextProvider>,
+    </I18nextProvider>
   );
+  const { rerender } = render(ui(r));
+  return { show: (reservation: ReservationView) => rerender(ui(reservation)) };
 }
 
 describe("CheckOutControls", () => {
@@ -109,6 +111,20 @@ describe("CheckOutControls", () => {
     await u.click(within(dialog).getByRole("button", { name: "Xác nhận trả phòng" }));
     await waitFor(() => expect(hotel.checkOut).toHaveBeenCalledWith(apiClient, "r1"));
     expect(toast.success).toHaveBeenCalledWith("Đã trả phòng");
+  });
+
+  it("a reservation that turns checked-out under the open dialog does not ask to undo it", async () => {
+    const u = userEvent.setup();
+    vi.mocked(hotel.getFolio).mockResolvedValue(FOLIO(0));
+    vi.mocked(hotel.checkOut).mockReturnValue(new Promise(() => {}));
+    const { show } = renderControls();
+    await u.click(await screen.findByRole("button", { name: "Trả phòng" }));
+    await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Xác nhận trả phòng" }));
+
+    show({ ...RES, status: "CHECKED_OUT", checkedOutAt: new Date().toISOString() });
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hoàn tác trả phòng" })).toBeInTheDocument();
   });
 
   it("checkout_balance_due_from_server_is_shown", async () => {

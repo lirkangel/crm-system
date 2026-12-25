@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
+import { DetailField } from "@/components/ui/detail-field";
 import { formatDateTimeVn } from "@/lib/format/date";
 import { formatVnd } from "@/lib/format/currency";
 import { useBackTarget } from "@/lib/navigation/backLink";
@@ -21,15 +23,6 @@ import { CheckOutControls } from "./CheckOutControls";
 import { OnlineCheckinSection } from "./OnlineCheckinSection";
 import { StayGuestsSection } from "./StayGuestsSection";
 import { UndoCheckInDialog } from "./UndoCheckInDialog";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-0.5">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="text-sm">{children}</dd>
-    </div>
-  );
-}
 
 /** Reservation detail: header, guests, online check-in and the action bar. */
 export function ReservationPage() {
@@ -72,9 +65,7 @@ export function ReservationPage() {
   const r = reservation.data;
   if (!r || !id) {
     return (
-      <div role="status" className="text-muted-foreground p-6 text-sm">
-        {t("common.loading")}
-      </div>
+      <LoadingNotice className="p-6" />
     );
   }
 
@@ -100,23 +91,23 @@ export function ReservationPage() {
           <StatusBadge status={r.status} />
         </div>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Field label={t("hotel.detail.guest")}>{r.guestName}</Field>
-          <Field label={t("hotel.detail.room")}>{r.roomNumber}</Field>
-          <Field label={t("hotel.detail.stay")}>
+          <DetailField label={t("hotel.detail.guest")}>{r.guestName}</DetailField>
+          <DetailField label={t("hotel.detail.room")}>{r.roomNumber}</DetailField>
+          <DetailField label={t("hotel.detail.stay")}>
             {`${displayDate(r.checkIn)} – ${displayDate(r.checkOut)} (${t("hotel.detail.nights", { count: r.nights })})`}
-          </Field>
-          <Field label={t("hotel.detail.adults")}>{r.adults}</Field>
-          <Field label={t("hotel.detail.nightlyRate")}>{formatVnd(r.nightlyRateGrossVnd)}</Field>
-          <Field label={t("hotel.detail.total")}>{formatVnd(r.totalGrossVnd)}</Field>
-          <Field label={t("hotel.detail.source")}>
+          </DetailField>
+          <DetailField label={t("hotel.detail.adults")}>{r.adults}</DetailField>
+          <DetailField label={t("hotel.detail.nightlyRate")}>{formatVnd(r.nightlyRateGrossVnd)}</DetailField>
+          <DetailField label={t("hotel.detail.total")}>{formatVnd(r.totalGrossVnd)}</DetailField>
+          <DetailField label={t("hotel.detail.source")}>
             {t(`hotel.newReservation.sources.${r.source}`)}
             {r.otaChannel && ` · ${t(`hotel.newReservation.channels.${r.otaChannel}`)}`}
-          </Field>
-          {r.otaReference && <Field label={t("hotel.detail.otaReference")}>{r.otaReference}</Field>}
-          <Field label={t("hotel.detail.createdAt")}>{formatDateTimeVn(r.createdAt)}</Field>
-          {r.checkedInAt && <Field label={t("hotel.detail.checkedInAt")}>{formatDateTimeVn(r.checkedInAt)}</Field>}
-          {r.checkedOutAt && <Field label={t("hotel.detail.checkedOutAt")}>{formatDateTimeVn(r.checkedOutAt)}</Field>}
-          {r.cancelledAt && <Field label={t("hotel.detail.cancelledAt")}>{formatDateTimeVn(r.cancelledAt)}</Field>}
+          </DetailField>
+          {r.otaReference && <DetailField label={t("hotel.detail.otaReference")}>{r.otaReference}</DetailField>}
+          <DetailField label={t("hotel.detail.createdAt")}>{formatDateTimeVn(r.createdAt)}</DetailField>
+          {r.checkedInAt && <DetailField label={t("hotel.detail.checkedInAt")}>{formatDateTimeVn(r.checkedInAt)}</DetailField>}
+          {r.checkedOutAt && <DetailField label={t("hotel.detail.checkedOutAt")}>{formatDateTimeVn(r.checkedOutAt)}</DetailField>}
+          {r.cancelledAt && <DetailField label={t("hotel.detail.cancelledAt")}>{formatDateTimeVn(r.cancelledAt)}</DetailField>}
         </dl>
         {r.notes && (
           <div className="grid gap-0.5">

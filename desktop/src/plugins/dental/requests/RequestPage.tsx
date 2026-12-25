@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
+import { DetailField } from "@/components/ui/detail-field";
 import { fromState, useBackTarget } from "@/lib/navigation/backLink";
 import { ErrorNotice, StaleDataNotice } from "@/plugins/hotel/ErrorNotice";
 import { failedWithoutData } from "@/plugins/hotel/queryState";
@@ -15,15 +17,6 @@ import { useBookingRequest } from "../hooks";
 import { ConfirmRequestDialog } from "./ConfirmRequestDialog";
 import { DeclineRequestDialog } from "./DeclineRequestDialog";
 import { RequestStatusBadge } from "./RequestStatusBadge";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-0.5">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="text-sm">{children}</dd>
-    </div>
-  );
-}
 
 /** One booking request: what the patient asked for, and Confirm or Decline while it is still pending. */
 export function RequestPage() {
@@ -55,9 +48,7 @@ export function RequestPage() {
   const detail = query.data;
   if (!detail || !id) {
     return (
-      <div role="status" className="text-muted-foreground p-6 text-sm">
-        {t("common.loading")}
-      </div>
+      <LoadingNotice className="p-6" />
     );
   }
 
@@ -79,21 +70,21 @@ export function RequestPage() {
           <RequestStatusBadge status={r.status} />
         </div>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Field label={t("dental.requests.phone")}>{r.phone}</Field>
-          <Field label={t("dental.requests.dateOfBirth")}>{displayDate(r.dateOfBirth)}</Field>
-          <Field label={t("dental.requests.reason")}>
+          <DetailField label={t("dental.requests.phone")}>{r.phone}</DetailField>
+          <DetailField label={t("dental.requests.dateOfBirth")}>{displayDate(r.dateOfBirth)}</DetailField>
+          <DetailField label={t("dental.requests.reason")}>
             {t(`dental.appointment.previsit.reasonCodes.${r.reasonCode}`)}
-          </Field>
-          <Field label={t("dental.requests.reference")}>{r.reference}</Field>
-          <Field label={t("dental.requests.requestedAt")}>
+          </DetailField>
+          <DetailField label={t("dental.requests.reference")}>{r.reference}</DetailField>
+          <DetailField label={t("dental.requests.requestedAt")}>
             {displayDate(clinicDate(r.startsAt))} {clinicTimeOfDay(r.startsAt)}
             <span className="text-muted-foreground ml-1 text-xs">
               {t("dental.appointments.minutes", { count: r.durationMinutes })}
             </span>
-          </Field>
-          <Field label={t("dental.requests.createdAt")}>
+          </DetailField>
+          <DetailField label={t("dental.requests.createdAt")}>
             {`${displayDate(clinicDate(r.createdAt))} ${clinicTimeOfDay(r.createdAt)}`}
-          </Field>
+          </DetailField>
         </dl>
         <p className="text-muted-foreground text-xs">{t("dental.newAppointment.clinicTimeHint")}</p>
       </header>

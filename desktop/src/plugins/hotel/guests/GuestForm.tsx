@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { GuestRequest } from "../types";
 
 export type GuestFormErrors = Partial<Record<keyof GuestRequest, string>>;
@@ -19,8 +19,7 @@ interface GuestFormProps {
 export function GuestForm({ value, onChange, errors = {}, idPrefix = "guest" }: GuestFormProps) {
   const { t } = useTranslation();
   const field = (name: keyof GuestRequest, label: string, type = "text") => (
-    <div className="grid gap-1">
-      <Label htmlFor={`${idPrefix}-${name}`}>{label}</Label>
+    <FormField id={`${idPrefix}-${name}`} label={label} error={errors[name]}>
       <Input
         id={`${idPrefix}-${name}`}
         type={type}
@@ -28,8 +27,7 @@ export function GuestForm({ value, onChange, errors = {}, idPrefix = "guest" }: 
         aria-invalid={!!errors[name]}
         onChange={(e) => onChange({ ...value, [name]: e.target.value })}
       />
-      {errors[name] && <p className="text-destructive text-xs">{errors[name]}</p>}
-    </div>
+    </FormField>
   );
   return (
     <div className="grid gap-3">

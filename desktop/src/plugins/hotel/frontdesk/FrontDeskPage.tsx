@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -88,9 +89,7 @@ function FrontDeskList({
   if (failedWithoutData(q)) return <ErrorNotice error={q.error} onReload={() => void q.refetch()} />;
   if (q.isLoading) {
     return (
-      <div role="status" className="text-muted-foreground text-sm">
-        {t("common.loading")}
-      </div>
+      <LoadingNotice />
     );
   }
   const rows: ReservationRow[] = (q.data ?? []).map((e) => {

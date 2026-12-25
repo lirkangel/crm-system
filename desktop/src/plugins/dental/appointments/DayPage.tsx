@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorNotice, StaleDataNotice } from "@/plugins/hotel/ErrorNotice";
@@ -111,9 +112,7 @@ export function DayPage() {
       {failedWithoutData(day) ? (
         <ErrorNotice error={day.error} onReload={() => void day.refetch()} />
       ) : day.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (
         <div className="grid gap-2">
           <StaleDataNotice query={day} />

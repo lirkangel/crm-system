@@ -7,9 +7,10 @@ import { ApiError } from "@/api/client";
 import { describeError } from "@/api/errors";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ErrorNotice, StaleDataNotice } from "@/plugins/hotel/ErrorNotice";
 import { failedWithoutData } from "@/plugins/hotel/queryState";
 import { clinicToday, toClinicDateTime } from "../clinicTime";
@@ -112,18 +113,13 @@ export function NewAppointmentPage() {
       <h1 className="text-xl font-semibold">{t("dental.newAppointment.title")}</h1>
       {submitError != null && <ErrorNotice error={submitError} />}
       <div className="flex flex-wrap items-start gap-4">
-        <div className="grid gap-1">
-          <Label htmlFor="na-date">{t("dental.newAppointment.date")}</Label>
+        <FormField id="na-date" label={t("dental.newAppointment.date")} error={formErrors.date}>
           <Input id="na-date" type="date" value={date} aria-invalid={!!formErrors.date} onChange={(e) => setDate(e.target.value)} className="w-44" />
-          {formErrors.date && <p className="text-destructive text-xs">{formErrors.date}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="na-time">{t("dental.newAppointment.time")}</Label>
+        </FormField>
+        <FormField id="na-time" label={t("dental.newAppointment.time")} error={formErrors.time}>
           <Input id="na-time" type="time" value={time} aria-invalid={!!formErrors.time} onChange={(e) => setTime(e.target.value)} className="w-32" />
-          {formErrors.time && <p className="text-destructive text-xs">{formErrors.time}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="na-duration">{t("dental.newAppointment.duration")}</Label>
+        </FormField>
+        <FormField id="na-duration" label={t("dental.newAppointment.duration")} error={formErrors.duration}>
           <Input
             id="na-duration"
             type="number"
@@ -134,18 +130,15 @@ export function NewAppointmentPage() {
             onChange={(e) => setDuration(e.target.value)}
             className="w-28"
           />
-          {formErrors.duration && <p className="text-destructive text-xs">{formErrors.duration}</p>}
-        </div>
+        </FormField>
       </div>
       <p className="text-muted-foreground text-xs">{t("dental.newAppointment.clinicTimeHint")}</p>
-      <div className="grid gap-1">
-        <Label htmlFor="na-dentist">{t("dental.newAppointment.dentist")}</Label>
+      <FormField id="na-dentist" label={t("dental.newAppointment.dentist")}>
         <Input id="na-dentist" value={dentist} maxLength={200} onChange={(e) => setDentist(e.target.value)} />
-      </div>
-      <div className="grid gap-1">
-        <Label htmlFor="na-reason">{t("dental.newAppointment.reason")}</Label>
+      </FormField>
+      <FormField id="na-reason" label={t("dental.newAppointment.reason")}>
         <Input id="na-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
-      </div>
+      </FormField>
 
       <section className="grid gap-3 rounded-md border p-3">
         <h2 className="font-medium">{t("dental.newAppointment.patient")}</h2>
@@ -222,9 +215,7 @@ function PatientPicker({
           {failedWithoutData(patients) ? (
             <ErrorNotice error={patients.error} onReload={() => void patients.refetch()} />
           ) : patients.isLoading ? (
-            <div role="status" className="text-muted-foreground text-sm">
-              {t("common.loading")}
-            </div>
+            <LoadingNotice />
           ) : (patients.data ?? []).length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("dental.patients.empty")}</p>
           ) : (

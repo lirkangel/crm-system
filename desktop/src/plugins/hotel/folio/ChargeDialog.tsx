@@ -6,8 +6,8 @@ import { describeError } from "@/api/errors";
 import { MoneyInput } from "@/components/MoneyInput";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ErrorNotice } from "../ErrorNotice";
 import { useAddChargeMutation } from "../hooks";
 import { serverFieldOf } from "./fieldError";
@@ -64,8 +64,7 @@ export function ChargeDialog({ reservationId, onClose }: Props) {
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-3" noValidate>
           {error != null && !serverField && <ErrorNotice error={error} />}
-          <div className="grid gap-1">
-            <Label htmlFor="fc-description">{t("hotel.folio.description")}</Label>
+          <FormField id="fc-description" label={t("hotel.folio.description")} error={fieldError("description")}>
             <Input
               id="fc-description"
               maxLength={200}
@@ -73,13 +72,10 @@ export function ChargeDialog({ reservationId, onClose }: Props) {
               onChange={(e) => setDescription(e.target.value)}
               aria-invalid={!!fieldError("description")}
             />
-            {fieldError("description") && <p className="text-destructive text-xs">{fieldError("description")}</p>}
-          </div>
-          <div className="grid gap-1">
-            <Label htmlFor="fc-amount">{t("hotel.folio.amount")}</Label>
+          </FormField>
+          <FormField id="fc-amount" label={t("hotel.folio.amount")} error={fieldError("amountGrossVnd")}>
             <MoneyInput id="fc-amount" value={amount} onChange={setAmount} aria-invalid={!!fieldError("amountGrossVnd")} />
-            {fieldError("amountGrossVnd") && <p className="text-destructive text-xs">{fieldError("amountGrossVnd")}</p>}
-          </div>
+          </FormField>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t("common.cancel")}

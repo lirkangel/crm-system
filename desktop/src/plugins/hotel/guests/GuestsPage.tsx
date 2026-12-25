@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { describeError } from "@/api/errors";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,7 +66,7 @@ export function GuestsPage() {
       {failedWithoutData(guests) ? (
         <ErrorNotice error={guests.error} onReload={() => void guests.refetch()} />
       ) : guests.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">{t("common.loading")}</div>
+        <LoadingNotice />
       ) : (guests.data ?? []).length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("hotel.guests.empty")}</p>
       ) : (

@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { formatVnd } from "@/lib/format/currency";
 import { ErrorNotice } from "../ErrorNotice";
@@ -85,8 +85,7 @@ export function VoidDialog({ reservationId, target, onClose }: Props) {
         </p>
         <form onSubmit={submit} className="grid gap-3" noValidate>
           {error != null && !serverField && <ErrorNotice error={error} />}
-          <div className="grid gap-1">
-            <Label htmlFor="fv-reason">{t("hotel.folio.reason")}</Label>
+          <FormField id="fv-reason" label={t("hotel.folio.reason")} error={reasonError}>
             <Textarea
               id="fv-reason"
               maxLength={500}
@@ -94,8 +93,7 @@ export function VoidDialog({ reservationId, target, onClose }: Props) {
               onChange={(e) => setReason(e.target.value)}
               aria-invalid={!!reasonError}
             />
-            {reasonError && <p className="text-destructive text-xs">{reasonError}</p>}
-          </div>
+          </FormField>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t("hotel.folio.voidKeep")}

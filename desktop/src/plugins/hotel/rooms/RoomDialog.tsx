@@ -12,8 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { ErrorNotice } from "../ErrorNotice";
 import { useCreateRoomMutation, useUpdateRoomMutation } from "../hooks";
@@ -102,13 +102,10 @@ function RoomForm({ room, roomTypes, onOpenChange, onReload }: Props) {
             }
           />
         )}
-        <div className="grid gap-1">
-          <Label htmlFor="room-number">{t("hotel.rooms.number")}</Label>
+        <FormField id="room-number" label={t("hotel.rooms.number")} error={fieldError("number")}>
           <Input id="room-number" value={number} onChange={(e) => setNumber(e.target.value)} aria-invalid={!!fieldError("number")} />
-          {fieldError("number") && <p className="text-destructive text-xs">{fieldError("number")}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="room-type">{t("hotel.rooms.type")}</Label>
+        </FormField>
+        <FormField id="room-type" label={t("hotel.rooms.type")} error={fieldError("roomTypeId")}>
           <Select id="room-type" value={roomTypeId} onChange={(e) => setRoomTypeId(e.target.value)} aria-invalid={!!fieldError("roomTypeId")}>
             {roomTypes.map((rt) => (
               <option key={rt.id} value={rt.id}>
@@ -116,13 +113,10 @@ function RoomForm({ room, roomTypes, onOpenChange, onReload }: Props) {
               </option>
             ))}
           </Select>
-          {fieldError("roomTypeId") && <p className="text-destructive text-xs">{fieldError("roomTypeId")}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="room-floor">{t("hotel.rooms.floor")}</Label>
+        </FormField>
+        <FormField id="room-floor" label={t("hotel.rooms.floor")} error={fieldError("floor")}>
           <Input id="room-floor" inputMode="numeric" value={floor} onChange={(e) => setFloor(e.target.value)} aria-invalid={!!fieldError("floor")} />
-          {fieldError("floor") && <p className="text-destructive text-xs">{fieldError("floor")}</p>}
-        </div>
+        </FormField>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={inService} onChange={(e) => setInService(e.target.checked)} />
           {t("hotel.rooms.inService")}

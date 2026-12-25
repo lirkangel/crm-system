@@ -6,8 +6,8 @@ import { describeError } from "@/api/errors";
 import { MoneyInput } from "@/components/MoneyInput";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { formatVnd } from "@/lib/format/currency";
 import { ErrorNotice } from "../ErrorNotice";
@@ -81,8 +81,7 @@ export function PaymentDialog({ reservationId, balanceGrossVnd, onClose }: Props
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-3" noValidate>
           {error != null && !serverField && <ErrorNotice error={error} />}
-          <div className="grid gap-1">
-            <Label htmlFor="fp-method">{t("hotel.folio.method")}</Label>
+          <FormField id="fp-method" label={t("hotel.folio.method")}>
             <Select
               id="fp-method"
               value={method}
@@ -97,10 +96,9 @@ export function PaymentDialog({ reservationId, balanceGrossVnd, onClose }: Props
                 </option>
               ))}
             </Select>
-          </div>
+          </FormField>
           {method === "OTA" && (
-            <div className="grid gap-1">
-              <Label htmlFor="fp-channel">{t("hotel.folio.otaChannel")}</Label>
+            <FormField id="fp-channel" label={t("hotel.folio.otaChannel")} error={fieldError("otaChannel")}>
               <Select
                 id="fp-channel"
                 value={channel}
@@ -117,16 +115,12 @@ export function PaymentDialog({ reservationId, balanceGrossVnd, onClose }: Props
                   </option>
                 ))}
               </Select>
-              {fieldError("otaChannel") && <p className="text-destructive text-xs">{fieldError("otaChannel")}</p>}
-            </div>
+            </FormField>
           )}
-          <div className="grid gap-1">
-            <Label htmlFor="fp-reference">{t("hotel.folio.reference")}</Label>
+          <FormField id="fp-reference" label={t("hotel.folio.reference")} error={fieldError("reference")}>
             <Input id="fp-reference" maxLength={64} value={reference} onChange={(e) => setReference(e.target.value)} />
-            {fieldError("reference") && <p className="text-destructive text-xs">{fieldError("reference")}</p>}
-          </div>
-          <div className="grid gap-1">
-            <Label htmlFor="fp-amount">{t("hotel.folio.amount")}</Label>
+          </FormField>
+          <FormField id="fp-amount" label={t("hotel.folio.amount")} error={fieldError("amountGrossVnd")}>
             <MoneyInput
               id="fp-amount"
               value={amount}
@@ -136,8 +130,7 @@ export function PaymentDialog({ reservationId, balanceGrossVnd, onClose }: Props
               }}
               aria-invalid={!!fieldError("amountGrossVnd")}
             />
-            {fieldError("amountGrossVnd") && <p className="text-destructive text-xs">{fieldError("amountGrossVnd")}</p>}
-          </div>
+          </FormField>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t("common.cancel")}

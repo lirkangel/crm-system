@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
@@ -6,8 +6,10 @@ import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DetailField } from "@/components/ui/detail-field";
 import { useBackTarget } from "@/lib/navigation/backLink";
 import { ErrorNotice, StaleDataNotice } from "@/plugins/hotel/ErrorNotice";
 import { failedWithoutData } from "@/plugins/hotel/queryState";
@@ -20,15 +22,6 @@ import { RescheduleDialog } from "./RescheduleDialog";
 import { PrevisitSection } from "../previsit/PrevisitSection";
 import { useReloadOnStale } from "./staleState";
 import { VisitLinkSection } from "./VisitLinkSection";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-0.5">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="text-sm">{children}</dd>
-    </div>
-  );
-}
 
 /** Appointment detail: header, the action bar and the patient's pre-visit link. */
 export function AppointmentPage() {
@@ -65,9 +58,7 @@ export function AppointmentPage() {
   const a = appointment.data;
   if (!a || !id) {
     return (
-      <div role="status" className="text-muted-foreground p-6 text-sm">
-        {t("common.loading")}
-      </div>
+      <LoadingNotice className="p-6" />
     );
   }
 
@@ -102,19 +93,19 @@ export function AppointmentPage() {
           )}
         </div>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Field label={t("dental.appointments.phone")}>{a.patientPhone}</Field>
-          <Field label={t("dental.newAppointment.date")}>{displayDate(clinicDate(a.startsAt))}</Field>
-          <Field label={t("dental.appointments.time")}>
+          <DetailField label={t("dental.appointments.phone")}>{a.patientPhone}</DetailField>
+          <DetailField label={t("dental.newAppointment.date")}>{displayDate(clinicDate(a.startsAt))}</DetailField>
+          <DetailField label={t("dental.appointments.time")}>
             {clinicTimeOfDay(a.startsAt)}
             <span className="text-muted-foreground ml-1 text-xs">
               {t("dental.appointments.minutes", { count: a.durationMinutes })}
             </span>
-          </Field>
-          <Field label={t("dental.appointments.dentist")}>{a.dentist ?? ""}</Field>
-          <Field label={t("dental.appointments.reason")}>{a.reason ?? ""}</Field>
-          <Field label={t("dental.appointment.createdAt")}>
+          </DetailField>
+          <DetailField label={t("dental.appointments.dentist")}>{a.dentist ?? ""}</DetailField>
+          <DetailField label={t("dental.appointments.reason")}>{a.reason ?? ""}</DetailField>
+          <DetailField label={t("dental.appointment.createdAt")}>
             {`${displayDate(clinicDate(a.createdAt))} ${clinicTimeOfDay(a.createdAt)}`}
-          </Field>
+          </DetailField>
         </dl>
         <p className="text-muted-foreground text-xs">{t("dental.newAppointment.clinicTimeHint")}</p>
       </header>

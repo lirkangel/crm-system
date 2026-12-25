@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,7 +53,7 @@ export function RoomsPage() {
         {failedWithoutData(types) ? (
           <ErrorNotice error={types.error} onReload={reload} />
         ) : types.isLoading ? (
-          <div role="status" className="text-muted-foreground text-sm">{t("common.loading")}</div>
+          <LoadingNotice />
         ) : (types.data ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("hotel.rooms.noTypes")}</p>
         ) : (
@@ -104,7 +105,7 @@ export function RoomsPage() {
         {failedWithoutData(rooms) ? (
           <ErrorNotice error={rooms.error} onReload={reload} />
         ) : rooms.isLoading ? (
-          <div role="status" className="text-muted-foreground text-sm">{t("common.loading")}</div>
+          <LoadingNotice />
         ) : (rooms.data ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("hotel.rooms.noRooms")}</p>
         ) : (

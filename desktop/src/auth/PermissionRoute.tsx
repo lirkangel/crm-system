@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { hasPermission } from "./permissions";
 import { useCurrentUser } from "./useCurrentUser";
 
@@ -17,15 +17,10 @@ interface PermissionRouteProps {
  * `redirectTo` (default "/") when the user is missing or lacks the permission (fail-closed).
  */
 export function PermissionRoute({ permission, children, redirectTo = "/" }: PermissionRouteProps) {
-  const { t } = useTranslation();
   const { currentUser, loading } = useCurrentUser();
 
   if (loading && !currentUser) {
-    return (
-      <div role="status" className="text-muted-foreground p-6 text-sm">
-        {t("common.loading")}
-      </div>
-    );
+    return <LoadingNotice className="p-6" />;
   }
   if (!hasPermission(currentUser, permission)) {
     return <Navigate to={redirectTo} replace />;

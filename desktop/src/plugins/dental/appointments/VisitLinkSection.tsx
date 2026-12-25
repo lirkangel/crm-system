@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -78,9 +79,7 @@ export function VisitLinkSection({ appointmentId, canWrite }: Props) {
       {failedWithoutData(link) ? (
         <ErrorNotice error={link.error} onReload={() => void link.refetch()} />
       ) : link.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (
         <div className="grid gap-2 text-sm">
           <p>

@@ -2,15 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { ConfirmDialogContent } from "@/components/ConfirmDialogContent";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { ErrorNotice } from "../ErrorNotice";
 import { useCancelReservationMutation, useReloadOnStaleStatus } from "../hooks";
 import type { ReservationView } from "../types";
@@ -49,20 +43,18 @@ function CancelBody({ reservation, onOpenChange }: Omit<Props, "open">) {
   };
 
   return (
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>{t("hotel.detail.cancelTitle")}</DialogTitle>
-        <DialogDescription>{t("hotel.detail.cancelBody", { code: reservation.code })}</DialogDescription>
-      </DialogHeader>
-      {error != null && <ErrorNotice error={error} />}
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-          {t("hotel.detail.cancelKeep")}
-        </Button>
+    <ConfirmDialogContent
+      title={t("hotel.detail.cancelTitle")}
+      body={t("hotel.detail.cancelBody", { code: reservation.code })}
+      keepLabel={t("hotel.detail.cancelKeep")}
+      onKeep={() => onOpenChange(false)}
+      action={
         <Button type="button" variant="destructive" disabled={cancel.isPending} onClick={() => void confirm()}>
           {t("hotel.detail.cancelConfirm")}
         </Button>
-      </DialogFooter>
-    </DialogContent>
+      }
+    >
+      {error != null && <ErrorNotice error={error} />}
+    </ConfirmDialogContent>
   );
 }

@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Select } from "@/components/ui/select";
 import { ErrorNotice } from "../ErrorNotice";
 import { useCheckInMutation, useReloadOnStaleStatus, useRooms, useRoomTypes } from "../hooks";
@@ -197,8 +197,7 @@ export function CheckInDialog({ reservation, submissions = [], initialSubmission
             )}
           </div>
           {swapTargets.length > 0 && (
-            <div className="grid gap-1">
-              <Label htmlFor="ci-room">{t("hotel.checkIn.changeRoom")}</Label>
+            <FormField id="ci-room" label={t("hotel.checkIn.changeRoom")}>
               <Select id="ci-room" value={roomId} onChange={(e) => setRoomId(e.target.value)}>
                 <option value="">{t("hotel.checkIn.keepRoom", { room: reservation.roomNumber })}</option>
                 {swapTargets.map((r) => (
@@ -207,7 +206,7 @@ export function CheckInDialog({ reservation, submissions = [], initialSubmission
                   </option>
                 ))}
               </Select>
-            </div>
+            </FormField>
           )}
           {confirmingClose ? (
             <div role="alert" className="grid gap-3 rounded-md border p-3 text-sm">

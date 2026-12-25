@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import { formatDateTimeVn } from "@/lib/format/date";
 import { preArrivalScanPath } from "../api";
@@ -82,9 +83,7 @@ export function OnlineCheckinSection({ reservationId, onUseForCheckin }: Props) 
       {failedWithoutData(link) ? (
         <ErrorNotice error={link.error} onReload={() => void link.refetch()} />
       ) : link.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (
         <div className="grid gap-2 text-sm">
           <p>
@@ -153,9 +152,7 @@ export function OnlineCheckinSection({ reservationId, onUseForCheckin }: Props) 
           {failedWithoutData(submissions) ? (
             <ErrorNotice error={submissions.error} onReload={() => void submissions.refetch()} />
           ) : submissions.isLoading ? (
-            <div role="status" className="text-muted-foreground text-sm">
-              {t("common.loading")}
-            </div>
+            <LoadingNotice />
           ) : (submissions.data ?? []).length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("hotel.detail.online.preArrivalEmpty")}</p>
           ) : (

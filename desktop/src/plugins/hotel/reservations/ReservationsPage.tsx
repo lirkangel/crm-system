@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Input } from "@/components/ui/input";
 import { ReservationTable } from "../components/ReservationRows";
 import { ErrorNotice, StaleDataNotice } from "../ErrorNotice";
@@ -37,9 +38,7 @@ export function ReservationsPage() {
       ) : failedWithoutData(q) ? (
         <ErrorNotice error={q.error} onReload={() => void q.refetch()} />
       ) : q.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (
         <>
           <StaleDataNotice query={q} />

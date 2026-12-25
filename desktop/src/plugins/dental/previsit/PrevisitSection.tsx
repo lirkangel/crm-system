@@ -7,6 +7,7 @@ import { isVersionConflict } from "@/api/errors";
 import { hasPermission } from "@/auth/permissions";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { AuthorizedImage } from "@/components/AuthorizedImage";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice, StaleDataNotice } from "@/plugins/hotel/ErrorNotice";
 import { failedWithoutData } from "@/plugins/hotel/queryState";
@@ -94,9 +95,7 @@ function PrevisitBody({
       {failedWithoutData(query) ? (
         <ErrorNotice error={query.error} onReload={() => void query.refetch()} />
       ) : !form ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (
         <>
           {refusal != null && (

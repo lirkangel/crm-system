@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { isVersionConflict } from "@/api/errors";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,9 +53,7 @@ export function StayGuestsSection({
       {failedWithoutData(guests) ? (
         <ErrorNotice error={guests.error} onReload={() => void guests.refetch()} />
       ) : guests.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (guests.data ?? []).length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("hotel.detail.stayGuests.empty")}</p>
       ) : (

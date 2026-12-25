@@ -16,8 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { fromState } from "@/lib/navigation/backLink";
 import { ErrorNotice } from "@/plugins/hotel/ErrorNotice";
 import { displayDate } from "@/plugins/hotel/today";
@@ -159,18 +159,13 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
         </label>
       </div>
       <div className="flex flex-wrap items-start gap-4">
-        <div className="grid gap-1">
-          <Label htmlFor="cf-date">{t("dental.requests.confirm.date")}</Label>
+        <FormField id="cf-date" label={t("dental.requests.confirm.date")} error={errors.date}>
           <Input id="cf-date" type="date" value={date} aria-invalid={!!errors.date} onChange={(e) => edit(setDate)(e.target.value)} className="w-44" />
-          {errors.date && <p className="text-destructive text-xs">{errors.date}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="cf-time">{t("dental.requests.confirm.time")}</Label>
+        </FormField>
+        <FormField id="cf-time" label={t("dental.requests.confirm.time")} error={errors.time}>
           <Input id="cf-time" type="time" value={time} aria-invalid={!!errors.time} onChange={(e) => edit(setTime)(e.target.value)} className="w-32" />
-          {errors.time && <p className="text-destructive text-xs">{errors.time}</p>}
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="cf-duration">{t("dental.requests.confirm.duration")}</Label>
+        </FormField>
+        <FormField id="cf-duration" label={t("dental.requests.confirm.duration")} error={errors.duration}>
           <Input
             id="cf-duration"
             type="number"
@@ -181,14 +176,11 @@ function ConfirmBody({ request, matches, onOpenChange }: Omit<Props, "open">) {
             onChange={(e) => edit(setDuration)(e.target.value)}
             className="w-28"
           />
-          {errors.duration && <p className="text-destructive text-xs">{errors.duration}</p>}
-        </div>
+        </FormField>
       </div>
-      <div className="grid gap-1">
-        <Label htmlFor="cf-dentist">{t("dental.requests.confirm.dentist")}</Label>
+      <FormField id="cf-dentist" label={t("dental.requests.confirm.dentist")} error={errors.dentist}>
         <Input id="cf-dentist" value={dentist} aria-invalid={!!errors.dentist} onChange={(e) => edit(setDentist)(e.target.value)} />
-        {errors.dentist && <p className="text-destructive text-xs">{errors.dentist}</p>}
-      </div>
+      </FormField>
       </fieldset>
       {error != null && (
         <ErrorNotice error={error} onReload={isVersionConflict(error) ? () => onOpenChange(false) : undefined} />

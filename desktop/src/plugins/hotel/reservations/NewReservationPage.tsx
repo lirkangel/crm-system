@@ -4,9 +4,10 @@ import { useNavigate } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { describeError } from "@/api/errors";
+import { LoadingNotice } from "@/components/LoadingNotice";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatVnd } from "@/lib/format/currency";
@@ -179,18 +180,15 @@ export function NewReservationPage() {
       {step === 1 && (
         <div className="grid gap-3">
           <div className="flex flex-wrap items-end gap-4">
-            <div className="grid gap-1">
-              <Label htmlFor="nr-check-in">{t("hotel.newReservation.checkIn")}</Label>
+            <FormField id="nr-check-in" label={t("hotel.newReservation.checkIn")}>
               <Input id="nr-check-in" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="w-44" />
-            </div>
-            <div className="grid gap-1">
-              <Label htmlFor="nr-check-out">{t("hotel.newReservation.checkOut")}</Label>
+            </FormField>
+            <FormField id="nr-check-out" label={t("hotel.newReservation.checkOut")}>
               <Input id="nr-check-out" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="w-44" />
-            </div>
-            <div className="grid gap-1">
-              <Label htmlFor="nr-adults">{t("hotel.newReservation.adults")}</Label>
+            </FormField>
+            <FormField id="nr-adults" label={t("hotel.newReservation.adults")}>
               <Input id="nr-adults" type="number" min={1} value={adults} onChange={(e) => setAdults(e.target.value)} className="w-24" />
-            </div>
+            </FormField>
           </div>
           {dateError && (
             <p role="alert" className="text-destructive text-sm">
@@ -212,9 +210,7 @@ export function NewReservationPage() {
           {failedWithoutData(availability) ? (
             <ErrorNotice error={availability.error} onReload={() => void availability.refetch()} />
           ) : availability.isLoading ? (
-            <div role="status" className="text-muted-foreground text-sm">
-              {t("common.loading")}
-            </div>
+            <LoadingNotice />
           ) : (availability.data?.roomTypes ?? []).every((rt) => rt.rooms.length === 0) ? (
             <p className="text-muted-foreground text-sm">{t("hotel.newReservation.noRooms")}</p>
           ) : (
@@ -296,8 +292,7 @@ export function NewReservationPage() {
             })}
           </p>
           {submitError != null && <ErrorNotice error={submitError} />}
-          <div className="grid gap-1">
-            <Label htmlFor="nr-source">{t("hotel.newReservation.source")}</Label>
+          <FormField id="nr-source" label={t("hotel.newReservation.source")}>
             <Select
               id="nr-source"
               value={source}
@@ -312,10 +307,13 @@ export function NewReservationPage() {
                 </option>
               ))}
             </Select>
-          </div>
+          </FormField>
           {source === "OTA" && (
-            <div className="grid gap-1">
-              <Label htmlFor="nr-channel">{t("hotel.newReservation.otaChannel")}</Label>
+            <FormField
+              id="nr-channel"
+              label={t("hotel.newReservation.otaChannel")}
+              error={channelError ? t("hotel.newReservation.otaChannelRequired") : undefined}
+            >
               <Select
                 id="nr-channel"
                 value={channel}
@@ -332,17 +330,14 @@ export function NewReservationPage() {
                   </option>
                 ))}
               </Select>
-              {channelError && <p className="text-destructive text-xs">{t("hotel.newReservation.otaChannelRequired")}</p>}
-            </div>
+            </FormField>
           )}
-          <div className="grid gap-1">
-            <Label htmlFor="nr-ota-ref">{t("hotel.newReservation.otaReference")}</Label>
+          <FormField id="nr-ota-ref" label={t("hotel.newReservation.otaReference")}>
             <Input id="nr-ota-ref" maxLength={64} value={otaReference} onChange={(e) => setOtaReference(e.target.value)} />
-          </div>
-          <div className="grid gap-1">
-            <Label htmlFor="nr-notes">{t("hotel.newReservation.notes")}</Label>
+          </FormField>
+          <FormField id="nr-notes" label={t("hotel.newReservation.notes")}>
             <Textarea id="nr-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
+          </FormField>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={() => setStep(3)}>
               {t("hotel.newReservation.back")}
@@ -382,9 +377,7 @@ function GuestPicker({ selected, onSelect }: { selected: GuestView | null; onSel
       {failedWithoutData(guests) ? (
         <ErrorNotice error={guests.error} onReload={() => void guests.refetch()} />
       ) : guests.isLoading ? (
-        <div role="status" className="text-muted-foreground text-sm">
-          {t("common.loading")}
-        </div>
+        <LoadingNotice />
       ) : (guests.data ?? []).length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("hotel.guests.empty")}</p>
       ) : (
