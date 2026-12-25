@@ -8,7 +8,8 @@
     <title>Khai báo trước</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown until the script has loaded, so a slow phone does not start on a blank page; React replaces it. -->
+    <div id="root"><p class="mx-auto max-w-md px-4 py-3">Đang tải…</p></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
