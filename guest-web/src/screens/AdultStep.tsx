@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, uploadScan, type ScanResult } from "@/api/checkin";
+import { BackButton, ErrorNote } from "@/components/ui";
 import { UndecodablePhotoError, toUploadJpeg } from "@/lib/photo";
 import { useMounted } from "@/lib/useMounted";
 
@@ -53,17 +54,11 @@ export function AdultStep({
         {busy ? t("adult.reading") : t("adult.takePhoto")}
         <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy} onChange={onFile} />
       </label>
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {t(error)}
-        </p>
-      )}
+      <ErrorNote messageKey={error} />
       <button type="button" onClick={onPassport} className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-base">
         {t("adult.noCccd")}
       </button>
-      <button type="button" onClick={onBack} className="min-h-11 w-full text-sm text-slate-600">
-        {t("adult.back")}
-      </button>
+      <BackButton onClick={onBack}>{t("adult.back")}</BackButton>
     </section>
   );
 }

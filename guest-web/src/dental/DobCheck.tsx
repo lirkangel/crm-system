@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { checkPrevious, failureKey, VisitError, type PreviousAnswers } from "@/api/visit";
-import { Field, inputClass } from "./ui";
+import { BackButton, ErrorNote, Field, PrimaryButton, inputClass } from "@/components/ui";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const today = () => {
@@ -57,21 +57,11 @@ export function DobCheck({
       <Field id="d-dob" label={t("dental.dob.label")}>
         <input id="d-dob" type="date" className={inputClass} value={dob} max={today()} onChange={(e) => setDob(e.target.value)} />
       </Field>
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {t(error.key)}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={dob === "" || busy}
-        className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white disabled:bg-slate-300 disabled:text-slate-500"
-      >
+      <ErrorNote messageKey={error?.key ?? null} />
+      <PrimaryButton type="submit" disabled={dob === "" || busy}>
         {t("dental.dob.check")}
-      </button>
-      <button type="button" onClick={onSkip} className="min-h-11 w-full text-sm text-slate-600">
-        {t("dental.dob.skip")}
-      </button>
+      </PrimaryButton>
+      <BackButton onClick={onSkip}>{t("dental.dob.skip")}</BackButton>
     </form>
   );
 }

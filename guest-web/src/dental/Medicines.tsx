@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Field, inputClass } from "@/components/ui";
 import { medicinesAnswered, type FormState } from "./model";
-import { Choice, Field, Nav, inputClass } from "./ui";
+import { Choice, Nav } from "./ui";
 
 export function Medicines({
   form,

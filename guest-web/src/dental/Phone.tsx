@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { Field, inputClass } from "@/components/ui";
 import { phoneValid, type FormState } from "./model";
-import { Field, Nav, inputClass } from "./ui";
+import { Nav } from "./ui";
 
 export function Phone({
   form,

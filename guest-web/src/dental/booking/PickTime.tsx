@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { SlotDay } from "@/api/booking";
+import { ErrorNote, PrimaryButton } from "@/components/ui";
 import { dayMonth, weekdayOf } from "./model";
 
 export function PickTime({
@@ -22,11 +23,7 @@ export function PickTime({
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-semibold">{t("booking.pick.title")}</h2>
-      {message && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {t(message)}
-        </p>
-      )}
+      <ErrorNote messageKey={message} />
       <p className="text-sm text-slate-700">{t("booking.pick.day")}</p>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t("booking.pick.day")}>
         {days.map((d) => (
@@ -64,14 +61,9 @@ export function PickTime({
           </div>
         </>
       )}
-      <button
-        type="button"
-        disabled={!day || !time}
-        onClick={onNext}
-        className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white disabled:bg-slate-300 disabled:text-slate-500"
-      >
+      <PrimaryButton disabled={!day || !time} onClick={onNext}>
         {t("dental.next")}
-      </button>
+      </PrimaryButton>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { VisitSummary } from "@/api/visit";
+import { PrimaryButton } from "@/components/ui";
 
 function when(iso: string, lang: string): string {
   try {
@@ -36,9 +37,9 @@ export function Summary({ summary, locked, onStart }: { summary: VisitSummary; l
       )}
       <p className="text-sm text-slate-700">{t("dental.summary.hint")}</p>
       {locked && <p className="text-sm text-slate-600">{t("dental.dob.locked")}</p>}
-      <button type="button" onClick={onStart} className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white">
+      <PrimaryButton onClick={onStart}>
         {summary.submitted ? t("dental.summary.update") : t("dental.start")}
-      </button>
+      </PrimaryButton>
     </section>
   );
 }

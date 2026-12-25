@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Summary } from "@/api/checkin";
+import { ErrorNote, PrimaryButton } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { Done } from "./Done";
 
@@ -74,19 +75,11 @@ export function Stay({
           {t(notice)}
         </p>
       )}
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {t(error)}
-        </p>
-      )}
+      <ErrorNote messageKey={error} />
       {count < summary.maxGuests && (
-        <button
-          type="button"
-          onClick={onAdd}
-          className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white"
-        >
+        <PrimaryButton onClick={onAdd}>
           {count >= summary.adults ? t("stay.addAnother") : t("stay.add")}
-        </button>
+        </PrimaryButton>
       )}
     </section>
   );

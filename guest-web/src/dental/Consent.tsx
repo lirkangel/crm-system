@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BackButton, ErrorNote, PrimaryButton } from "@/components/ui";
 import type { FormState } from "./model";
-import { ErrorNote } from "./ui";
 
 // TODO(legal): Mathisterben to review before go-live.
 // The consent wording lives in i18n key `dental.consent.text` (vi.json / en.json). It names the health data collected
@@ -66,16 +66,10 @@ export function Consent({
           {t("dental.backToIdentity")}
         </button>
       )}
-      <button
-        type="submit"
-        disabled={!canSend}
-        className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white disabled:bg-slate-300 disabled:text-slate-500"
-      >
+      <PrimaryButton type="submit" disabled={!canSend}>
         {busy ? t("action.sending") : t("action.send")}
-      </button>
-      <button type="button" onClick={onBack} className="min-h-11 w-full text-sm text-slate-600">
-        {t("dental.back")}
-      </button>
+      </PrimaryButton>
+      <BackButton onClick={onBack}>{t("dental.back")}</BackButton>
     </form>
   );
 }

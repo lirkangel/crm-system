@@ -1,21 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, type Identity } from "@/api/checkin";
+import { ApiError, type Identity, type ScanResult } from "@/api/checkin";
 import { countries } from "@/lib/countries";
 import { ConsentNotice } from "./ConsentNotice";
-
-const input = "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base";
-
-function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
+import { ErrorNote, Field, inputClass, PrimaryButton } from "./ui";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Local calendar date as yyyy-mm-dd, {@code daysAgo} days back (not UTC: a late-evening guest is still "today"). */
@@ -25,37 +13,29 @@ const localDate = (daysAgo = 0) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-/**
- * The editable identity fields plus consent and Send. Client hints mirror the server's rules (a Vietnamese citizen
- * needs an address, an entry date is not in the future). A foreign passport holder may leave visa and entry date
- * empty before arrival: the front desk completes them. The server stays authoritative.
- */
-export function IdentityForm({
-  initial,
-  passport,
-  submit,
-}: {
-  initial: Partial<Identity>;
-  passport: boolean;
-  /** Resolves when sent; rejects with ApiError to show a message here. */
-  submit: (identity: Identity) => Promise<void>;
-}) {
-  const { t, i18n } = useTranslation();
-  const [v, setV] = useState({
-    idNumber: initial.idNumber ?? "",
-    fullName: initial.fullName ?? "",
-    dateOfBirth: initial.dateOfBirth ?? "",
-    nationality: initial.nationality ?? (passport ? "" : "VN"),
-    address: initial.address ?? "",
-    visaNumber: initial.visaNumber ?? "",
-    entryDate: initial.entryDate ?? "",
-  });
+type Submit = (identity: Identity) => Promise<void>;
+type Fields = Record<"idNumber" | "fullName" | "dateOfBirth" | "nationality" | "address" | "visaNumber" | "entryDate", string>;
+
+const EMPTY: Fields = {
+  idNumber: "",
+  fullName: "",
+  dateOfBirth: "",
+  nationality: "",
+  address: "",
+  visaNumber: "",
+  entryDate: "",
+};
+
+const orNull = (s: string) => (s.trim() === "" ? null : s.trim());
+
+/** What the two forms share: the typed values, the consent tick and one send at a time. */
+function useIdentityForm(initial: Partial<Fields>, document: Pick<Identity, "idType" | "idScanId">, submit: Submit) {
+  const [v, setV] = useState<Fields>({ ...EMPTY, ...initial });
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
-  const list = useMemo(() => countries(i18n.language), [i18n.language]);
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+  const set = (k: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setV((o) => ({ ...o, [k]: e.target.value }));
 
   const isVn = v.nationality === "VN";
@@ -75,15 +55,14 @@ export function IdentityForm({
     setError(null);
     try {
       await submit({
-        idType: passport ? "PASSPORT" : ((initial.idType ?? "CCCD") as Identity["idType"]),
+        ...document,
         idNumber: v.idNumber.trim(),
         fullName: v.fullName.trim(),
         dateOfBirth: v.dateOfBirth,
         nationality: v.nationality,
-        address: v.address.trim() === "" ? null : v.address.trim(),
-        visaNumber: v.visaNumber.trim() === "" ? null : v.visaNumber.trim(),
+        address: orNull(v.address),
+        visaNumber: orNull(v.visaNumber),
         entryDate: v.entryDate === "" ? null : v.entryDate,
-        idScanId: initial.idScanId ?? null,
       });
     } catch (err) {
       setError(err instanceof ApiError ? err.messageKey : "common.error");
@@ -93,19 +72,32 @@ export function IdentityForm({
     }
   }
 
+  return { v, set, isVn, consent, setConsent, busy, error, canSend, onSubmit };
+}
+
+type IdentityFormState = ReturnType<typeof useIdentityForm>;
+
+/**
+ * The fields every document has, then the ones of this document (children), consent and Send. Client hints mirror
+ * the server's rules (a Vietnamese citizen needs an address); the server stays authoritative.
+ */
+function IdentityFrame({ form, children }: { form: IdentityFormState; children: React.ReactNode }) {
+  const { t, i18n } = useTranslation();
+  const list = useMemo(() => countries(i18n.language), [i18n.language]);
+  const { v, set } = form;
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form onSubmit={form.onSubmit} className="space-y-4" noValidate>
       <Field id="f-idNumber" label={t("field.idNumber")}>
-        <input id="f-idNumber" className={input} value={v.idNumber} onChange={set("idNumber")} maxLength={32} autoComplete="off" required />
+        <input id="f-idNumber" className={inputClass} value={v.idNumber} onChange={set("idNumber")} maxLength={32} autoComplete="off" required />
       </Field>
       <Field id="f-fullName" label={t("field.fullName")}>
-        <input id="f-fullName" className={input} value={v.fullName} onChange={set("fullName")} maxLength={200} autoComplete="off" required />
+        <input id="f-fullName" className={inputClass} value={v.fullName} onChange={set("fullName")} maxLength={200} autoComplete="off" required />
       </Field>
       <Field id="f-dob" label={t("field.dateOfBirth")}>
-        <input id="f-dob" type="date" className={input} value={v.dateOfBirth} onChange={set("dateOfBirth")} max={localDate(1)} required />
+        <input id="f-dob" type="date" className={inputClass} value={v.dateOfBirth} onChange={set("dateOfBirth")} max={localDate(1)} required />
       </Field>
       <Field id="f-nat" label={t("field.nationality")}>
-        <select id="f-nat" className={input} value={v.nationality} onChange={set("nationality")} required>
+        <select id="f-nat" className={inputClass} value={v.nationality} onChange={set("nationality")} required>
           <option value="" disabled />
           {list.map((c) => (
             <option key={c.code} value={c.code}>
@@ -114,35 +106,63 @@ export function IdentityForm({
           ))}
         </select>
       </Field>
-      {(isVn || !passport) && (
-        <Field id="f-address" label={t("field.address")}>
-          <input id="f-address" className={input} value={v.address} onChange={set("address")} maxLength={500} autoComplete="off" required={isVn} />
-        </Field>
-      )}
-      {passport && (
-        <>
-          <Field id="f-visa" label={t("field.visaNumber")}>
-            <input id="f-visa" className={input} value={v.visaNumber} onChange={set("visaNumber")} maxLength={32} autoComplete="off" />
-          </Field>
-          <Field id="f-entry" label={t("field.entryDate")}>
-            <input id="f-entry" type="date" className={input} value={v.entryDate} onChange={set("entryDate")} max={localDate()} />
-          </Field>
-          <p className="text-sm text-slate-600">{t("passport.visaLater")}</p>
-        </>
-      )}
-      <ConsentNotice checked={consent} onChange={setConsent} />
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {t(error)}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={!canSend}
-        className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white disabled:bg-slate-300 disabled:text-slate-500"
-      >
-        {busy ? t("action.sending") : t("action.send")}
-      </button>
+      {children}
+      <ConsentNotice checked={form.consent} onChange={form.setConsent} />
+      <ErrorNote messageKey={form.error} />
+      <PrimaryButton type="submit" disabled={!form.canSend}>
+        {form.busy ? t("action.sending") : t("action.send")}
+      </PrimaryButton>
     </form>
+  );
+}
+
+function AddressField({ form }: { form: IdentityFormState }) {
+  const { t } = useTranslation();
+  return (
+    <Field id="f-address" label={t("field.address")}>
+      <input id="f-address" className={inputClass} value={form.v.address} onChange={form.set("address")} maxLength={500} autoComplete="off" required={form.isVn} />
+    </Field>
+  );
+}
+
+/** Checks and sends what was read from a CCCD photo. */
+export function ScannedIdentityForm({ scan, submit }: { scan: ScanResult; submit: Submit }) {
+  const f = scan.fields;
+  const form = useIdentityForm(
+    {
+      idNumber: f.idNumber ?? "",
+      fullName: f.fullName ?? "",
+      dateOfBirth: f.dateOfBirth ?? "",
+      nationality: f.nationality ?? "VN",
+      address: f.address ?? "",
+    },
+    { idType: (f.idType as Identity["idType"]) ?? "CCCD", idScanId: scan.scanId },
+    submit,
+  );
+  return (
+    <IdentityFrame form={form}>
+      <AddressField form={form} />
+    </IdentityFrame>
+  );
+}
+
+/**
+ * A typed passport. The holder may leave visa and entry date empty before arrival: the front desk completes them.
+ * The entry date is not in the future, and only a Vietnamese citizen is asked for an address.
+ */
+export function PassportIdentityForm({ submit }: { submit: Submit }) {
+  const { t } = useTranslation();
+  const form = useIdentityForm({}, { idType: "PASSPORT", idScanId: null }, submit);
+  return (
+    <IdentityFrame form={form}>
+      {form.isVn && <AddressField form={form} />}
+      <Field id="f-visa" label={t("field.visaNumber")}>
+        <input id="f-visa" className={inputClass} value={form.v.visaNumber} onChange={form.set("visaNumber")} maxLength={32} autoComplete="off" />
+      </Field>
+      <Field id="f-entry" label={t("field.entryDate")}>
+        <input id="f-entry" type="date" className={inputClass} value={form.v.entryDate} onChange={form.set("entryDate")} max={localDate()} />
+      </Field>
+      <p className="text-sm text-slate-600">{t("passport.visaLater")}</p>
+    </IdentityFrame>
   );
 }

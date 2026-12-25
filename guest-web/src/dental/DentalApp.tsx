@@ -10,7 +10,7 @@ import {
   type PreviousAnswers,
   type VisitSummary,
 } from "@/api/visit";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { PageFrame } from "@/components/ui";
 import { Allergies } from "./Allergies";
 import { Closed, Invalid } from "./Closed";
 import { Consent } from "./Consent";
@@ -120,7 +120,6 @@ export function DentalApp() {
     }
   }
 
-  const other = i18n.language === "vi" ? "en" : "vi";
   let body: React.ReactNode;
   if (view.name === "loading") body = <p>{t("common.loading")}</p>;
   else if (view.name === "invalid") body = <Invalid />;
@@ -174,20 +173,8 @@ export function DentalApp() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md px-4 pb-10">
-      <header className="flex items-center justify-between py-3">
-        <h1 className="text-xl font-bold">{summary?.clinicName ?? t("dental.title")}</h1>
-        <button
-          type="button"
-          className="min-h-11 min-w-11 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-          onClick={() => void i18n.changeLanguage(other)}
-        >
-          {t("lang.switch")}
-        </button>
-      </header>
-      <ErrorBoundary>
-        <main ref={main}>{body}</main>
-      </ErrorBoundary>
-    </div>
+    <PageFrame title={summary?.clinicName ?? t("dental.title")}>
+      <main ref={main}>{body}</main>
+    </PageFrame>
   );
 }

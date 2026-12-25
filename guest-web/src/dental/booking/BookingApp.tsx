@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookingFailure, createRequest, getSlots, type BookingBody, type BookingReceipt, type SlotsView } from "@/api/booking";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Notice, PageFrame } from "@/components/ui";
 import { Booked } from "./Booked";
 import { Details } from "./Details";
 import { PickTime } from "./PickTime";
@@ -102,17 +102,20 @@ export function BookingApp() {
     }
   }
 
-  const other = i18n.language === "vi" ? "en" : "vi";
   let body: React.ReactNode;
   switch (step) {
     case "loading":
       body = <p>{t("common.loading")}</p>;
       break;
     case "unavailable":
-      body = <Notice title="booking.unavailableTitle" text="booking.unavailable" />;
+      body = <Notice title={t("booking.unavailableTitle")} text={t("booking.unavailable")} />;
       break;
     case "call":
-      body = <Notice title="booking.callTitle" text="booking.callClinic" phone={slots?.clinicPhone} />;
+      body = (
+        <Notice title={t("booking.callTitle")} text={t("booking.callClinic")}>
+          <CallClinic phone={slots?.clinicPhone} />
+        </Notice>
+      );
       break;
     case "failed":
       body = (
@@ -128,7 +131,9 @@ export function BookingApp() {
     case "pick":
       body =
         slots && slots.days.length === 0 ? (
-          <Notice title="booking.callTitle" text="booking.noSlots" phone={slots?.clinicPhone} />
+          <Notice title={t("booking.callTitle")} text={t("booking.noSlots")}>
+            <CallClinic phone={slots.clinicPhone} />
+          </Notice>
         ) : (
           <PickTime
             days={slots?.days ?? []}
@@ -167,37 +172,21 @@ export function BookingApp() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md px-4 pb-10">
-      <header className="flex items-center justify-between py-3">
-        <h1 className="text-xl font-bold">{slots?.clinicName ?? t("booking.title")}</h1>
-        <button
-          type="button"
-          className="min-h-11 min-w-11 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-          onClick={() => void i18n.changeLanguage(other)}
-        >
-          {t("lang.switch")}
-        </button>
-      </header>
-      <ErrorBoundary>
-        <main>{body}</main>
-      </ErrorBoundary>
-    </div>
+    <PageFrame title={slots?.clinicName ?? t("booking.title")}>
+      <main>{body}</main>
+    </PageFrame>
   );
 }
 
-function Notice({ title, text, phone }: { title: string; text: string; phone?: string | null }) {
+/** The clinic's number to tap, when the server gave one. */
+function CallClinic({ phone }: { phone: string | null | undefined }) {
   const { t } = useTranslation();
+  if (!phone) return null;
   return (
-    <section className="rounded-lg bg-white p-5 text-center">
-      <h2 className="text-lg font-semibold">{t(title)}</h2>
-      <p className="mt-2">{t(text)}</p>
-      {phone && (
-        <p className="mt-3">
-          <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="inline-block min-h-11 font-semibold text-blue-700 underline">
-            {t("booking.callPhone", { phone })}
-          </a>
-        </p>
-      )}
-    </section>
+    <p className="mt-3">
+      <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="inline-block min-h-11 font-semibold text-blue-700 underline">
+        {t("booking.callPhone", { phone })}
+      </a>
+    </p>
   );
 }

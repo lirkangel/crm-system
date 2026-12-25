@@ -10,7 +10,7 @@ import {
   type ScanResult,
   type Summary,
 } from "@/api/checkin";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { PageFrame } from "@/components/ui";
 import { AdultStep } from "@/screens/AdultStep";
 import { Closed } from "@/screens/Closed";
 import { Invalid } from "@/screens/Invalid";
@@ -107,7 +107,6 @@ export default function HotelApp() {
   }
 
   const toStay = () => setView({ name: "stay" });
-  const other = i18n.language === "vi" ? "en" : "vi";
 
   let body: React.ReactNode;
   switch (view.name) {
@@ -164,20 +163,8 @@ export default function HotelApp() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md px-4 pb-10">
-      <header className="flex items-center justify-between py-3">
-        <h1 className="text-xl font-bold">{t("app.title")}</h1>
-        <button
-          type="button"
-          className="min-h-11 min-w-11 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-          onClick={() => void i18n.changeLanguage(other)}
-        >
-          {t("lang.switch")}
-        </button>
-      </header>
-      <ErrorBoundary>
-        <main>{body}</main>
-      </ErrorBoundary>
-    </div>
+    <PageFrame title={t("app.title")}>
+      <main>{body}</main>
+    </PageFrame>
   );
 }

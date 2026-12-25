@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { failureKey, uploadScan, VisitError } from "@/api/visit";
+import { ErrorNote, Field, inputClass } from "@/components/ui";
 import { countries } from "@/lib/countries";
 import { UndecodablePhotoError, toUploadJpeg } from "@/lib/photo";
 import { useMounted } from "@/lib/useMounted";
 import { identityStepValid, localDate, type FormState, type IdentityState } from "./model";
-import { ErrorNote, Field, Nav, inputClass } from "./ui";
+import { Nav } from "./ui";
 
 /**
  * Identity by CCCD photo (the fields fill in for checking) or typed. For a child under 14 it is optional, and the

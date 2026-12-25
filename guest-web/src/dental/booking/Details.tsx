@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BackButton, ErrorNote, Field, PrimaryButton, inputClass } from "@/components/ui";
 import { REASON_CODES } from "../model";
-import { Choice, ErrorNote, Field, inputClass } from "../ui";
+import { Choice } from "../ui";
 import { formatStartsAt, latestDob, toStartsAt, validateDetails, type DetailsDraft } from "./model";
 
 // TODO(legal): Mathisterben to review before go-live. The booking notice (i18n `booking.consent.text`) is a plain
@@ -84,16 +85,10 @@ export function Details({
         </label>
       </div>
       <ErrorNote messageKey={error} />
-      <button
-        type="submit"
-        disabled={!valid || busy}
-        className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white disabled:bg-slate-300 disabled:text-slate-500"
-      >
+      <PrimaryButton type="submit" disabled={!valid || busy}>
         {busy ? t("action.sending") : t("booking.submit")}
-      </button>
-      <button type="button" onClick={onBack} className="min-h-11 w-full text-sm text-slate-600">
-        {t("dental.back")}
-      </button>
+      </PrimaryButton>
+      <BackButton onClick={onBack}>{t("dental.back")}</BackButton>
     </form>
   );
 }
